@@ -139,7 +139,7 @@ export function createApp(): Server {
 }
 
 const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invoked.endsWith("server.ts")) {
+if (process.env.VERCEL || invoked.endsWith("server.ts") || invoked.endsWith("server.js")) {
   createApp().listen(port, "0.0.0.0", () => {
     console.log(`First Night listening on http://127.0.0.1:${port}`);
   });

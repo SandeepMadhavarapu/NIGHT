@@ -253,7 +253,7 @@ async function addBottlePhoto(file) {
 }
 
 async function readPhoto(file) {
-  const imageBase64 = await blobToBase64(file);
+  const imageBase64 = await blobToBase64(await preparePhoto(file));
   const response = await fetch("/api/ocr", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -277,7 +277,7 @@ async function readPdf(file) {
 }
 
 async function readBottlePhoto(file) {
-  const imageBase64 = await blobToBase64(file);
+  const imageBase64 = await blobToBase64(await preparePhoto(file));
   const response = await fetch("/api/bottle-photo", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -286,6 +286,25 @@ async function readBottlePhoto(file) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "The bottle photo could not be read.");
   return data;
+}
+
+async function preparePhoto(file) {
+  if (!file.type?.startsWith("image/") || typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const longest = Math.max(bitmap.width, bitmap.height);
+    const scale = longest > 1800 ? 1800 / longest : 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    return blob || file;
+  } catch {
+    return file;
+  }
 }
 
 function blobToBase64(blob) {

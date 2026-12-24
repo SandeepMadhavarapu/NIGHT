@@ -1,4 +1,5 @@
 import { createWorker, type Worker } from "tesseract.js";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBottle } from "./bottle.ts";
@@ -14,7 +15,7 @@ async function getWorker(): Promise<Worker> {
   if (!workerPromise) {
     workerPromise = createWorker("eng", 1, {
       langPath: tessdata,
-      cachePath: tessdata,
+      cachePath: process.env.VERCEL ? tmpdir() : tessdata,
       gzip: false,
     });
   }
