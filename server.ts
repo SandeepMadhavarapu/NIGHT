@@ -2,9 +2,12 @@ import { createServer, type Server } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { checkBag, summarizeBag } from "./src/bag.ts";
+import { readBottlePhoto } from "./src/barcode.ts";
 import { buildNightCard } from "./src/card.ts";
 import { runEval } from "./src/eval/run.ts";
 import { readPhoto } from "./src/ocr.ts";
+import { readPdf } from "./src/pdf.ts";
+import { buildReceipt } from "./src/receipt.ts";
 import { parseSheet } from "./src/sheet.ts";
 
 const root = process.cwd();
@@ -24,6 +27,7 @@ const types: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
 };
 
 export function createApp(): Server {
@@ -35,20 +39,24 @@ export function createApp(): Server {
       const body = await readBody(req);
       const text = String(body.text ?? "");
       const result = parseSheet(text);
-      json(res, { result, card: buildNightCard(result) });
+      const card = buildNightCard(result);
+      json(res, { result, card, receipt: buildReceipt(result, card) });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/bag") {
       const body = await readBody(req);
-      const sheet = parseSheet(String(body.sheet ?? ""));
+      const sheetText = String(body.sheet ?? "");
+      const sheet = parseSheet(sheetText);
       if (sheet.status === "UNREADABLE") {
         json(res, { error: sheet.reason, verdicts: [] }, 400);
         return;
       }
       const bottles = Array.isArray(body.bottles) ? body.bottles.map(String) : [];
       const verdicts = checkBag(sheet.plan, bottles);
-      json(res, { verdicts, summary: summarizeBag(verdicts) });
+      const summary = summarizeBag(verdicts);
+      const card = buildNightCard(sheet);
+      json(res, { verdicts, summary, receipt: buildReceipt(sheet, card, verdicts, summary) });
       return;
     }
 
@@ -64,9 +72,33 @@ export function createApp(): Server {
       json(res, photo);
       return;
     }
+
+    if (req.method === "POST" && url.pathname === "/api/pdf") {
+      const body = await readBody(req);
+      const pdfBase64 = String(body.pdfBase64 ?? "");
+      if (!pdfBase64) {
+        json(res, { error: "No PDF was sent." }, 400);
+        return;
+      }
+      const pdf = await readPdf(Buffer.from(pdfBase64, "base64"));
+      json(res, pdf);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/bottle-photo") {
+      const body = await readBody(req);
+      const imageBase64 = String(body.imageBase64 ?? "");
+      if (!imageBase64) {
+        json(res, { error: "No photo was sent." }, 400);
+        return;
+      }
+      const bottle = await readBottlePhoto(Buffer.from(imageBase64, "base64"));
+      json(res, bottle);
+      return;
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "The request could not be read.";
-    json(res, { error: message.includes("too large") ? message : "The request body was not valid JSON." }, 400);
+    json(res, { error: message.includes("too large") || message.includes("PDF") ? message : "The request body was not valid JSON." }, 400);
     return;
   }
 

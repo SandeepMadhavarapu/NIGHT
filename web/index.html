@@ -39,7 +39,7 @@
       <section id="sheet" class="stage">
         <div class="stage-copy">
           <h2>The sheet is the plan</h2>
-          <p>Use a sample, paste text, or photograph a page. A line without a name, a dose number, and a unit stays off the card.</p>
+          <p>Use a sample, paste text, photograph a page, or open a PDF. A line without a name, a dose number, and a unit stays off the card.</p>
         </div>
         <div class="sample-row" role="group" aria-label="Sample sheets">
           <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart sample</button>
@@ -49,14 +49,19 @@
           <button type="button" data-sample="/fixtures/held-out/incomplete-dose.txt">Incomplete dose</button>
           <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
           <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
+          <button type="button" data-pdf="/fixtures/pdfs/heart-night.pdf">Heart sample PDF</button>
+          <button type="button" data-pdf="/fixtures/pdfs/heart-sheet-scan.pdf">Scanned heart PDF</button>
+          <button type="button" data-photo="/fixtures/photos/heart-sheet-tilted.png">Tilted heart photo</button>
+          <button type="button" data-photo="/fixtures/photos/heart-sheet-dim.png">Dim heart photo</button>
+          <button type="button" data-sample="/fixtures/held-out/brand-night.txt">Held-out brand names</button>
         </div>
         <div class="split">
           <div class="paper-panel">
             <label class="drop" id="sheet-drop">
-              <input id="sheet-photo" type="file" accept="image/*" />
+              <input id="sheet-photo" type="file" accept="image/*,application/pdf" />
               <img id="sheet-preview" alt="" hidden />
-              <span class="drop-title">Drop or choose a sheet photo</span>
-              <span class="drop-note">OCR reads the page. Code decides what the card may quote.</span>
+              <span class="drop-title">Drop or choose a sheet photo or PDF</span>
+              <span class="drop-note">PDF text or OCR may read the page. Code decides what the card may quote.</span>
             </label>
             <label class="field">
               Discharge sheet text
@@ -75,6 +80,8 @@
               <li>Rewrite 40 mg as any other number</li>
               <li>Fill a silent missed-dose section</li>
               <li>Treat a bottle as the plan</li>
+              <li>Let a barcode or PDF choose a dose</li>
+              <li>Pick a side when a barcode and a label disagree</li>
             </ul>
           </aside>
         </div>
@@ -100,6 +107,11 @@
               <button type="button" data-tab="bag">Check the bag</button>
             </div>
             <ol id="card" class="card"></ol>
+            <div class="actions">
+              <button type="button" id="download-card">Download fridge card</button>
+              <button type="button" id="download-receipt">Download decision receipt</button>
+            </div>
+            <pre id="sheet-source" class="sheet-source" hidden></pre>
           </article>
         </div>
       </section>
@@ -112,13 +124,15 @@
         <div class="sample-row">
           <button type="button" id="load-wrong-bag">Load the sample bag with a wrong dose</button>
           <button type="button" id="load-bag-photos">Read the sample bottle photos</button>
+          <button type="button" id="load-bag-barcodes">Read the sample bottle barcodes</button>
+          <button type="button" id="load-label-conflict">Read the barcode that disagrees with the label</button>
         </div>
         <div class="split">
           <div class="paper-panel">
             <label class="drop" id="bottle-drop">
               <input id="bottle-photo" type="file" accept="image/*" />
               <span class="drop-title">Drop or choose a bottle photo</span>
-              <span class="drop-note">One photo adds one bottle line.</span>
+              <span class="drop-note">A barcode may identify the product. The sheet still owns the dose.</span>
             </label>
             <label class="field">
               Bottle labels

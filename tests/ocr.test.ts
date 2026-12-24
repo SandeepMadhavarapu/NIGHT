@@ -21,6 +21,28 @@ test("heart sample photo yields the three sheet doses", async () => {
   assert.match(result.plan.missedDose?.text ?? "", /Do not take two doses/);
 });
 
+test("tilted heart photo still yields the three sheet doses", async () => {
+  const photo = await readPhoto(readFileSync("fixtures/photos/heart-sheet-tilted.png"));
+  const result = parseSheet(photo.text);
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.deepEqual(
+    result.plan.medicines.map((item) => `${item.name} ${item.dose.raw}`),
+    ["Furosemide 40 mg", "Lisinopril 10 mg", "Metformin 500 mg"],
+  );
+});
+
+test("dim heart photo still yields the three sheet doses", async () => {
+  const photo = await readPhoto(readFileSync("fixtures/photos/heart-sheet-dim.png"));
+  const result = parseSheet(photo.text);
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.deepEqual(
+    result.plan.medicines.map((item) => `${item.name} ${item.dose.raw}`),
+    ["Furosemide 40 mg", "Lisinopril 10 mg", "Metformin 500 mg"],
+  );
+});
+
 test("unreadable sample photo refuses the card", async () => {
   const photo = await readPhoto(readFileSync("fixtures/photos/unreadable-sheet.png"));
   const result = parseSheet(photo.text);

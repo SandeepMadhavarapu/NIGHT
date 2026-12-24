@@ -25,6 +25,7 @@ export type Plan = {
   followUp: CitedLine | null;
   missedDose: CitedLine | null;
   phone: CitedLine | null;
+  sheetDate: CitedLine | null;
 };
 
 export type SheetProblem = {
@@ -53,7 +54,9 @@ export type BagVerdictKind =
   | "DOSE_UNREADABLE"
   | "STOPPED"
   | "ALLERGY_CONFLICT"
-  | "DUPLICATE";
+  | "DUPLICATE"
+  | "EXPIRED"
+  | "LABEL_CONFLICT";
 
 export type BagVerdict = {
   kind: BagVerdictKind;
@@ -94,5 +97,7 @@ export type BagSummary = {
   duplicate: number;
   unreadable: number;
   doseUnreadable: number;
+  expired: number;
+  labelConflict: number;
   safeToFollowSheet: boolean;
 };

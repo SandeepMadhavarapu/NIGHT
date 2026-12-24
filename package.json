@@ -11,7 +11,8 @@
     "test": "tsx --test tests/*.test.ts",
     "eval": "tsx src/eval/run.ts",
     "typecheck": "tsc --noEmit",
-    "render-samples": "python3 scripts/render-samples.py"
+    "render-samples": "python3 scripts/render-samples.py",
+    "render-upgrades": "tsx scripts/render-upgrades.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.2",
@@ -19,6 +20,11 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.81",
+    "@zxing/library": "^0.21.3",
+    "bwip-js": "^4.8.0",
+    "pdfjs-dist": "^5.4.449",
+    "sharp": "^0.35.6",
     "tesseract.js": "^5.1.1"
   }
 }

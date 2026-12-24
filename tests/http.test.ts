@@ -98,6 +98,32 @@ test("OCR API reads the heart sample photo", async () => {
   assert.match(data.text, /Metformin 500 mg/);
 });
 
+test("PDF API reads the heart sample PDF", async () => {
+  const pdfBase64 = readFileSync("fixtures/pdfs/heart-night.pdf").toString("base64");
+  const response = await fetch(`${base}/api/pdf`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pdfBase64 }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.source, "pdf-text");
+  assert.match(data.text, /Furosemide 40 mg/);
+});
+
+test("bottle photo API reads a sample barcode without choosing a sheet dose", async () => {
+  const imageBase64 = readFileSync("fixtures/photos/barcode-99999000101.png").toString("base64");
+  const response = await fetch(`${base}/api/bottle-photo`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ imageBase64 }),
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.bottleText, "FUROSEMIDE 20 MG");
+  assert.equal(data.conflict, false);
+});
+
 test("path traversal outside fixtures is refused", async () => {
   const response = await fetch(`${base}/fixtures/../package.json`);
   assert.equal(response.status, 404);

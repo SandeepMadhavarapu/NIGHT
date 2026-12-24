@@ -117,6 +117,18 @@ export const sheetCases: SheetCase[] = [
     callIfCount: 2,
     hasMissedDose: true,
   },
+  {
+    id: "brand-night",
+    split: "held-out",
+    file: "fixtures/held-out/brand-night.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Lasix", dose: "40 mg" },
+      { name: "Glucophage", dose: "500 mg" },
+    ],
+    callIfCount: 2,
+    hasMissedDose: true,
+  },
 ];
 
 export const bagCases: BagCase[] = [
@@ -137,5 +149,17 @@ export const bagCases: BagCase[] = [
       "STOPPED",
       "UNREADABLE",
     ],
+  },
+  {
+    id: "brand-bag",
+    sheet: "fixtures/held-out/brand-night.txt",
+    bottles: ["FUROSEMIDE 40 MG", "METFORMIN 500 MG"],
+    expectKinds: ["MATCH", "MATCH"],
+  },
+  {
+    id: "expired-bag",
+    sheet: "fixtures/tuned/heart-night.txt",
+    bottles: ["FUROSEMIDE 40 MG EXP 01/2026", "LISINOPRIL 10 MG", "METFORMIN 500 MG"],
+    expectKinds: ["EXPIRED", "MATCH", "MATCH"],
   },
 ];

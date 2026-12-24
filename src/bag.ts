@@ -1,5 +1,7 @@
+import { canonicalName } from "./aliases.ts";
 import { parseBottle } from "./bottle.ts";
-import { dosesEqual, normalizeName } from "./normalize.ts";
+import { isExpired, parseExpiry, parseFlexibleDate } from "./dates.ts";
+import { dosesEqual } from "./normalize.ts";
 import { allergyLineFor, medicineOnSheet, stoppedLineFor } from "./sheet.ts";
 import type { BagSummary, BagVerdict, Plan } from "./types.ts";
 
@@ -45,6 +47,20 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
     }
 
     const medicine = medicineOnSheet(plan, parsed.name);
+    const sheetDate = plan.sheetDate ? parseFlexibleDate(plan.sheetDate.text.replace(/^date\s*:\s*/i, "")) : null;
+    const expiry = parseExpiry(bottleText);
+    if (sheetDate && expiry && isExpired(expiry, sheetDate)) {
+      verdicts.push({
+        kind: "EXPIRED",
+        bottleText,
+        medicineName: medicine?.name ?? parsed.name,
+        sheetLine: medicine?.source ?? plan.sheetDate,
+        detail: `The bottle expiry is before the sheet date. The sheet line is shown. No replacement dose was chosen.`,
+      });
+      if (medicine) seen.add(canonicalName(medicine.name));
+      continue;
+    }
+
     if (!medicine) {
       verdicts.push({
         kind: "NOT_ON_SHEET",
@@ -56,7 +72,7 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
-    const key = normalizeName(medicine.name);
+    const key = canonicalName(medicine.name);
     if (seen.has(key)) {
       verdicts.push({
         kind: "DUPLICATE",
@@ -101,7 +117,7 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   }
 
   for (const medicine of plan.medicines) {
-    if (!seen.has(normalizeName(medicine.name))) {
+    if (!seen.has(canonicalName(medicine.name))) {
       verdicts.push({
         kind: "MISSING_FROM_BAG",
         bottleText: "",
@@ -127,6 +143,8 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     duplicate: count("DUPLICATE"),
     unreadable: count("UNREADABLE"),
     doseUnreadable: count("DOSE_UNREADABLE"),
+    expired: count("EXPIRED"),
+    labelConflict: count("LABEL_CONFLICT"),
     safeToFollowSheet: false,
   };
   summary.safeToFollowSheet =
@@ -138,6 +156,8 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     summary.duplicate === 0 &&
     summary.unreadable === 0 &&
     summary.doseUnreadable === 0 &&
+    summary.expired === 0 &&
+    summary.labelConflict === 0 &&
     summary.match > 0;
   return summary;
 }

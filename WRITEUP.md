@@ -16,8 +16,13 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - Missed-dose advice appears only when the sheet has that line.
 - Timing chips copy phrases already on the sheet line, such as "once daily in the morning". They do not invent a clock time.
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
+- A PDF text layer may be read. A scanned PDF is rendered and then OCR'd. The parser still decides.
+- A sample barcode may identify the package name and strength. The sheet still owns the prescribed dose.
+- If the barcode and the printed label disagree, the app chooses no dose.
+- Brand names such as Lasix may match the generic name. The dose still has to match.
+- An expiry before the sheet date is named. No replacement dose is chosen.
 
-OCR may read a photo. Code decides. The model is not asked to write the plan.
+OCR, PDF text, and barcodes may read. Code decides. The model is not asked to write the plan.
 
 ## Eval
 
@@ -27,11 +32,12 @@ Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-ou
 
 ## Demo path
 
-1. Open the heart sample, or the heart sample photo.
+1. Open the heart sample, the heart sample photo, or the heart sample PDF.
 2. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-3. Check the sample bag. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
-4. Incomplete dose leaves lisinopril off the card.
-5. An unreadable page refuses the card.
-6. The eval page shows the held-out score.
+3. Check the sample bag, the bottle photos, or the bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
+4. The disagreeing barcode chooses no dose.
+5. Incomplete dose leaves lisinopril off the card.
+6. An unreadable page refuses the card.
+7. The eval page shows the held-out score.
 
 This demo uses made-up sheets. It does not diagnose, change a dose, or replace a clinician.

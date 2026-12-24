@@ -19,18 +19,25 @@ Open http://127.0.0.1:4177
 
 ## What to try
 
-1. Heart sample, or Heart sample photo. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-2. Bag tab. Load the sample bag, or read the sample bottle photos. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
-3. Incomplete dose. Lisinopril as directed is left off the card.
-4. Unreadable page. The card is not built.
-5. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
+1. Heart sample, Heart sample photo, Heart sample PDF, or Scanned heart PDF. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
+2. Tilted heart photo and Dim heart photo. Deskew and OCR still quote the same three doses.
+3. Bag tab. Load the sample bag, read the sample bottle photos, or read the sample bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
+4. Read the barcode that disagrees with the label. The app chooses no dose.
+5. Held-out brand names. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
+6. Incomplete dose. Lisinopril as directed is left off the card.
+7. Unreadable page. The card is not built.
+8. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
 
 ## How a decision is made
 
 - A medicine line is kept only when it has a name, a dose number, and a unit.
 - The night card quotes the sheet line. It does not rewrite the dose.
-- Bag verdicts are MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- Bag verdicts are MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A barcode may identify a sample package. The sheet still owns the prescribed dose.
+- If a barcode and the printed label disagree, no dose is chosen.
+- A brand name such as Lasix may match furosemide. The dose still has to match the sheet.
 - Missed-dose advice appears only when the sheet has that line.
+- See `THIRD_PARTY.md` for the libraries used to read PDFs, photos, and barcodes.
 
 ## Eval
 

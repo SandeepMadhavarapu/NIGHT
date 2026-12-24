@@ -1,3 +1,5 @@
+import { lineMentionsName, namesMatch } from "./aliases.ts";
+import { parseSheetDate } from "./dates.ts";
 import { collapseSpace, normalizeName, parseDose, splitLines } from "./normalize.ts";
 import { quotedTiming } from "./timing.ts";
 import type { CitedLine, Medicine, Plan, SheetProblem, SheetResult } from "./types.ts";
@@ -66,6 +68,7 @@ export function parseSheet(text: string): SheetResult {
     followUp: null,
     missedDose: null,
     phone: null,
+    sheetDate: parseSheetDate(text),
   };
   const problems: SheetProblem[] = [];
   let section: Section = "none";
@@ -86,7 +89,7 @@ export function parseSheet(text: string): SheetResult {
     if (section === "medicines" || (!sawMedicineHeading && section === "none" && looksLikeMedicine(textLine))) {
       const medicine = parseMedicineLine(textLine, lineNumber);
       if (medicine) {
-        if (plan.medicines.some((item) => normalizeName(item.name) === normalizeName(medicine.name))) {
+        if (plan.medicines.some((item) => namesMatch(item.name, medicine.name))) {
           problems.push({
             lineNumber,
             text: textLine,
@@ -198,8 +201,7 @@ function stripBullet(line: string): string {
 }
 
 export function medicineOnSheet(plan: Plan, name: string): Medicine | undefined {
-  const key = normalizeName(name);
-  return plan.medicines.find((item) => normalizeName(item.name) === key);
+  return plan.medicines.find((item) => namesMatch(item.name, name));
 }
 
 export function citedMedicines(plan: Plan): CitedLine[] {
@@ -212,7 +214,7 @@ export function stoppedLineFor(plan: Plan, name: string): CitedLine | undefined 
   return plan.stopped.find((line) => {
     const lineKey = normalizeName(line.text);
     if (!lineKey || /^(none|not listed|n a|nil)\b/.test(lineKey)) return false;
-    return lineKey === key || lineKey.startsWith(`${key} `) || lineKey.includes(` ${key} `) || lineKey.endsWith(` ${key}`);
+    return lineMentionsName(line.text, name);
   });
 }
 
@@ -222,6 +224,6 @@ export function allergyLineFor(plan: Plan, name: string): CitedLine | undefined 
   return plan.allergies.find((line) => {
     const lineKey = normalizeName(line.text);
     if (!lineKey || /^(nkda|nka|none|no known|no allergies)\b/.test(lineKey)) return false;
-    return lineKey === key || lineKey.includes(key) || key.includes(lineKey);
+    return lineMentionsName(line.text, name) || lineKey.includes(key) || key.includes(lineKey);
   });
 }
