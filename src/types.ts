@@ -9,9 +9,17 @@ export type Dose = {
   raw: string;
 };
 
+export type Concentration = {
+  perValue: number;
+  perUnit: "ml";
+  raw: string;
+};
+
 export type Medicine = {
   name: string;
   dose: Dose;
+  concentration: Concentration | null;
+  form: string | null;
   directions: string;
   timing: string | null;
   source: CitedLine;
@@ -42,6 +50,9 @@ export type SheetResult =
 export type BottleClaim = {
   name: string;
   dose: Dose | null;
+  concentration: Concentration | null;
+  form: string | null;
+  ambiguousDose: boolean;
   source: string;
 };
 
@@ -56,7 +67,10 @@ export type BagVerdictKind =
   | "ALLERGY_CONFLICT"
   | "DUPLICATE"
   | "EXPIRED"
-  | "LABEL_CONFLICT";
+  | "LABEL_CONFLICT"
+  | "FORM_MISMATCH"
+  | "SCHEDULE_CONFLICT"
+  | "CONCENTRATION_MISMATCH";
 
 export type BagVerdict = {
   kind: BagVerdictKind;
@@ -99,5 +113,8 @@ export type BagSummary = {
   doseUnreadable: number;
   expired: number;
   labelConflict: number;
+  formMismatch: number;
+  scheduleConflict: number;
+  concentrationMismatch: number;
   safeToFollowSheet: boolean;
 };

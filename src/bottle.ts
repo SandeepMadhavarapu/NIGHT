@@ -1,8 +1,12 @@
-import { collapseSpace, parseDose } from "./normalize.ts";
+import { distinctDoseKeys, findDoseHits, hasDoseRange } from "./dose-scan.ts";
+import { quotedForm } from "./form.ts";
+import { collapseSpace } from "./normalize.ts";
 import type { BottleClaim } from "./types.ts";
 
-const BOTTLE_LINE =
-  /\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+(\d+(?:\.\d+)?)\s*(mg|mcg|ug|g|ml|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?)\b/i;
+const NAME_BEFORE_DOSE =
+  /\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+\d+(?:\.\d+)?\s*(?:mg|mcg|ug|g|ml|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?)\b/i;
+
+const SKIP_NAME = /^(take|tablet|tablets|capsule|capsules|the|and|for|with|exp|use)$/i;
 
 export function parseBottle(text: string): BottleClaim | { unreadable: true; reason: string; source: string } {
   const source = collapseSpace(text);
@@ -13,14 +17,28 @@ export function parseBottle(text: string): BottleClaim | { unreadable: true; rea
   if (letters.length < 4) {
     return { unreadable: true, reason: "The bottle text is too short to name a medicine.", source };
   }
-  const match = source.match(BOTTLE_LINE);
-  if (!match) {
-    const nameOnly = source.match(/\b([A-Za-z][A-Za-z-]{2,})\b/);
-    if (!nameOnly) {
-      return { unreadable: true, reason: "No medicine name could be read from the bottle.", source };
-    }
-    return { name: nameOnly[1], dose: null, source };
+
+  const nameMatch = source.match(NAME_BEFORE_DOSE) ?? firstName(source);
+  if (!nameMatch) {
+    return { unreadable: true, reason: "No medicine name could be read from the bottle.", source };
   }
-  const dose = parseDose(Number(match[2]), match[3]);
-  return { name: match[1], dose, source };
+
+  const hits = findDoseHits(source);
+  const ambiguousDose = hasDoseRange(source) || distinctDoseKeys(source).length > 1;
+  const hit = !ambiguousDose && hits.length === 1 ? hits[0] : null;
+  return {
+    name: nameMatch[1],
+    dose: hit?.dose ?? null,
+    concentration: hit?.concentration ?? null,
+    form: quotedForm(source),
+    ambiguousDose,
+    source,
+  };
+}
+
+function firstName(source: string): RegExpMatchArray | null {
+  for (const match of source.matchAll(/\b([A-Za-z][A-Za-z-]{2,})\b/g)) {
+    if (!SKIP_NAME.test(match[1] ?? "")) return match;
+  }
+  return null;
 }

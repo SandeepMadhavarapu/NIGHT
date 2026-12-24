@@ -1,6 +1,8 @@
 import { lineMentionsName, namesMatch } from "./aliases.ts";
 import { parseSheetDate } from "./dates.ts";
-import { collapseSpace, normalizeName, parseDose, splitLines } from "./normalize.ts";
+import { distinctDoseKeys, findDoseHits, hasDoseRange } from "./dose-scan.ts";
+import { quotedForm } from "./form.ts";
+import { collapseSpace, normalizeName, splitLines } from "./normalize.ts";
 import { quotedTiming } from "./timing.ts";
 import type { CitedLine, Medicine, Plan, SheetProblem, SheetResult } from "./types.ts";
 
@@ -87,9 +89,31 @@ export function parseSheet(text: string): SheetResult {
     }
 
     if (section === "medicines" || (!sawMedicineHeading && section === "none" && looksLikeMedicine(textLine))) {
-      const medicine = parseMedicineLine(textLine, lineNumber);
-      if (medicine) {
-        if (plan.medicines.some((item) => namesMatch(item.name, medicine.name))) {
+      const parsed = parseMedicineLine(textLine, lineNumber);
+      if (parsed && "reason" in parsed) {
+        problems.push({ lineNumber, text: textLine, reason: parsed.reason });
+        return;
+      }
+      if (parsed) {
+        const earlier = plan.medicines.find((item) => namesMatch(item.name, parsed.name));
+        if (earlier) {
+          const sameDose =
+            earlier.dose.raw === parsed.dose.raw &&
+            (earlier.concentration?.raw ?? "") === (parsed.concentration?.raw ?? "");
+          if (!sameDose) {
+            plan.medicines = plan.medicines.filter((item) => item !== earlier);
+            problems.push({
+              lineNumber: earlier.source.lineNumber,
+              text: earlier.source.text,
+              reason: "This medicine is listed with two different doses. Neither dose was kept.",
+            });
+            problems.push({
+              lineNumber,
+              text: textLine,
+              reason: "This medicine is listed with two different doses. Neither dose was kept.",
+            });
+            return;
+          }
           problems.push({
             lineNumber,
             text: textLine,
@@ -97,14 +121,14 @@ export function parseSheet(text: string): SheetResult {
           });
           return;
         }
-        plan.medicines.push(medicine);
+        plan.medicines.push(parsed);
         return;
       }
       if (section === "medicines" || looksLikeMedicine(textLine)) {
         problems.push({
           lineNumber,
           text: textLine,
-          reason: "This line looks like a medicine, but the name, dose, or unit is incomplete. No dose was guessed.",
+          reason: refusalReason(textLine),
         });
       }
       return;
@@ -144,6 +168,8 @@ export function parseSheet(text: string): SheetResult {
     }
   });
 
+  withholdConflictedMedicines(plan, problems);
+
   if (plan.medicines.length === 0) {
     return {
       status: "UNREADABLE",
@@ -175,20 +201,55 @@ function looksLikeMedicine(line: string): boolean {
   return MEDICINE_HINT.test(line) && /[A-Za-z]{3,}/.test(line);
 }
 
-function parseMedicineLine(line: string, lineNumber: number): Medicine | null {
+function parseMedicineLine(line: string, lineNumber: number): Medicine | { reason: string } | null {
+  if (hasDoseRange(line) || distinctDoseKeys(line).length > 1) {
+    return { reason: refusalReason(line) };
+  }
   const match = line.match(MEDICINE_LINE);
   if (!match) return null;
   const name = collapseSpace(match[1]);
   if (isBannedName(name)) return null;
-  const dose = parseDose(Number(match[2]), match[3]);
-  if (!dose) return null;
+  const hit = findDoseHits(line)[0];
+  if (!hit) return null;
   return {
     name,
-    dose,
+    dose: hit.dose,
+    concentration: hit.concentration,
+    form: quotedForm(line),
     directions: collapseSpace(match[4] ?? ""),
     timing: quotedTiming(line),
     source: { text: line, lineNumber },
   };
+}
+
+function refusalReason(line: string): string {
+  if (hasDoseRange(line)) {
+    return "This line gives a dose range. No single dose was chosen.";
+  }
+  if (distinctDoseKeys(line).length > 1) {
+    return "This line names more than one dose. No dose was chosen.";
+  }
+  return "This line looks like a medicine, but the name, dose, or unit is incomplete. No dose was guessed.";
+}
+
+function withholdConflictedMedicines(plan: Plan, problems: SheetProblem[]): void {
+  const kept: Medicine[] = [];
+  for (const medicine of plan.medicines) {
+    const allergy = allergyLineFor(plan, medicine.name);
+    const stopped = stoppedLineFor(plan, medicine.name);
+    if (allergy || stopped) {
+      problems.push({
+        lineNumber: medicine.source.lineNumber,
+        text: medicine.source.text,
+        reason: allergy
+          ? "This medicine matches an allergy line on the same sheet. It was left off the card. No dose was chosen."
+          : "This medicine is also listed under stop. It was left off the card. No dose was chosen.",
+      });
+      continue;
+    }
+    kept.push(medicine);
+  }
+  plan.medicines = kept;
 }
 
 function isBannedName(name: string): boolean {

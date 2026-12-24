@@ -56,14 +56,20 @@ The public app is https://first-night.vercel.app
 4. Read the barcode that disagrees with the label. The board still shows the sheet dose. The app chooses no dose from the bottle.
 5. Brand-name sheet. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
 6. Incomplete dose. Lisinopril as directed is left off the card.
-7. Unreadable page. The card is not built.
-8. Accuracy score. Sheets kept aside are scored separately. Invented medicines and invented doses must be 0.
+7. Dose range, two doses on one line, or two conflicting lines. No dose is chosen from those lines.
+8. A medicine that is also listed under stop, or that matches an allergy line, is left off the card.
+9. A 250 mg bottle does not match a sheet line that says 250 mg/5 ml.
+10. Unreadable page. The card is not built.
+11. Accuracy score. Sheets kept aside are scored separately. Invented medicines and invented doses must be 0.
 
 ## How a decision is made
 
-- A medicine line is kept only when it has a name, a dose number, and a unit.
+- A medicine line is kept only when it has a name, one dose number, and a unit.
+- A dose range, two doses on one line, or two conflicting lines for the same medicine leave that dose off the card.
+- A medicine that matches a stop line or an allergy line on the same sheet is left off the card.
 - The night card quotes the sheet line. It does not rewrite the dose.
-- Bag verdicts are MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- Bag verdicts are MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A matching milligram number is not enough when the sheet and the bottle disagree on concentration, form, or schedule.
 - A barcode may identify an example package. The sheet still owns the prescribed dose.
 - If a barcode and the printed label disagree, no dose is chosen.
 - A brand name such as Lasix may match furosemide. The dose still has to match the sheet.

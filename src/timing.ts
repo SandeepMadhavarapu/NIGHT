@@ -4,6 +4,7 @@ const TIMING_PATTERNS = [
   /\bonce daily\b/i,
   /\btwice daily with meals\b/i,
   /\btwice daily\b/i,
+  /\bfour times daily\b/i,
   /\bthree times daily\b/i,
   /\bevery \d+ hours\b/i,
   /\bat bedtime\b/i,

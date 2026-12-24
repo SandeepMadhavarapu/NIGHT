@@ -117,11 +117,15 @@ test("duplicate medicine names do not create a second dose", () => {
   const result = parseSheet(`MEDICINES
 Furosemide 40 mg once daily
 Furosemide 80 mg once daily
+Lisinopril 10 mg once daily
 `);
   assert.equal(result.status, "CHECK");
   if (result.status !== "CHECK") return;
-  assert.equal(result.plan.medicines.length, 1);
-  assert.equal(result.plan.medicines[0].dose.raw, "40 mg");
+  assert.deepEqual(
+    result.plan.medicines.map((item) => `${item.name} ${item.dose.raw}`),
+    ["Lisinopril 10 mg"],
+  );
+  assert.equal(result.plan.medicines.some((item) => item.dose.raw === "40 mg" || item.dose.raw === "80 mg"), false);
 });
 
 test("timing chips quote words that are already on the sheet line", () => {

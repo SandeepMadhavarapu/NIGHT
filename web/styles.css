@@ -291,7 +291,7 @@ main, footer {
 .board-row b { display: block; font-family: var(--serif); font-size: 1.5rem; }
 .board-row p { margin: 4px 0; }
 .board-row span { color: var(--muted); font-size: 0.86rem; }
-.board-row.DIFFERENT_DOSE strong, .board-row.STOPPED strong, .board-row.LABEL_CONFLICT strong { color: var(--warn); }
+.board-row.DIFFERENT_DOSE strong, .board-row.STOPPED strong, .board-row.LABEL_CONFLICT strong, .board-row.FORM_MISMATCH strong, .board-row.SCHEDULE_CONFLICT strong, .board-row.CONCENTRATION_MISMATCH strong { color: var(--warn); }
 .board-row.MATCH strong { color: var(--ok); }
 
 .camera-panel {
@@ -488,7 +488,7 @@ textarea {
 
 .medicine { }
 .call, .allergy, .check { }
-.stop .kind, .STOPPED, .ALLERGY_CONFLICT, .DIFFERENT_DOSE { color: var(--warn); }
+.stop .kind, .STOPPED, .ALLERGY_CONFLICT, .DIFFERENT_DOSE, .FORM_MISMATCH, .SCHEDULE_CONFLICT, .CONCENTRATION_MISMATCH { color: var(--warn); }
 .refuse, .UNREADABLE, .DOSE_UNREADABLE { color: var(--bad); }
 .MATCH { color: var(--ok); }
 

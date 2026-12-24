@@ -11,6 +11,14 @@ export function buildNightCard(result: SheetResult): NightCardItem[] {
         timing: null,
         doseLabel: null,
       },
+      ...result.problems.map((problem) => ({
+        kind: "check" as const,
+        heading: "Check this line",
+        body: `${problem.text} — ${problem.reason}`,
+        citation: { text: problem.text, lineNumber: problem.lineNumber },
+        timing: null,
+        doseLabel: null,
+      })),
     ];
   }
 
@@ -131,7 +139,12 @@ export function buildNightCard(result: SheetResult): NightCardItem[] {
 }
 
 export function cardQuotesOnlySheet(result: SheetResult, card: NightCardItem[]): boolean {
-  if (result.status === "UNREADABLE") return card.every((item) => item.citation === null);
+  if (result.status === "UNREADABLE") {
+    return card.every((item) => {
+      if (item.citation === null) return item.kind === "refuse";
+      return item.heading === "Check this line" && result.problems.some((problem) => problem.text === item.citation?.text);
+    });
+  }
   const sheetText = collectSheetText(result.plan);
   return card.every((item) => {
     if (item.timing && item.citation && !item.citation.text.toLowerCase().includes(item.timing.toLowerCase())) {

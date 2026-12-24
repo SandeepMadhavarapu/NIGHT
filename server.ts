@@ -55,6 +55,10 @@ export function createApp(): Server {
         return;
       }
       const bottles = Array.isArray(body.bottles) ? body.bottles.map(String) : [];
+      if (bottles.length > 40 || bottles.some((bottle) => bottle.length > 500)) {
+        json(res, { error: "The bag list is too large to check.", verdicts: [] }, 400);
+        return;
+      }
       const verdicts = checkBag(sheet.plan, bottles);
       const summary = summarizeBag(verdicts);
       const card = buildNightCard(sheet);
@@ -115,6 +119,11 @@ export function createApp(): Server {
       return;
     }
     json(res, { error: "The page could not be read." }, 500);
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    json(res, { ok: true, inventedDose: false, rule: "The discharge sheet owns every dose." });
     return;
   }
 

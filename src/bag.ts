@@ -1,9 +1,10 @@
 import { canonicalName } from "./aliases.ts";
 import { parseBottle } from "./bottle.ts";
 import { isExpired, parseExpiry, parseFlexibleDate } from "./dates.ts";
+import { formClass, schedulesConflict } from "./form.ts";
 import { dosesEqual } from "./normalize.ts";
 import { allergyLineFor, medicineOnSheet, stoppedLineFor } from "./sheet.ts";
-import type { BagSummary, BagVerdict, Plan } from "./types.ts";
+import type { BagSummary, BagVerdict, Concentration, Plan } from "./types.ts";
 
 export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   const verdicts: BagVerdict[] = [];
@@ -85,13 +86,15 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
     }
     seen.add(key);
 
-    if (!parsed.dose) {
+    if (parsed.ambiguousDose || !parsed.dose) {
       verdicts.push({
         kind: "DOSE_UNREADABLE",
         bottleText,
         medicineName: medicine.name,
         sheetLine: medicine.source,
-        detail: `The bottle names ${medicine.name}, but the dose could not be read. The sheet line is shown. No dose was guessed.`,
+        detail: parsed.ambiguousDose
+          ? `The bottle names ${medicine.name}, but more than one dose was read. The sheet line is shown. No dose was chosen.`
+          : `The bottle names ${medicine.name}, but the dose could not be read. The sheet line is shown. No dose was guessed.`,
       });
       continue;
     }
@@ -103,6 +106,41 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
         medicineName: medicine.name,
         sheetLine: medicine.source,
         detail: `The bottle reads ${parsed.dose.raw}. The sheet says ${medicine.dose.raw}.`,
+      });
+      continue;
+    }
+
+    if (!sameConcentration(medicine.concentration, parsed.concentration)) {
+      verdicts.push({
+        kind: "CONCENTRATION_MISMATCH",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: concentrationDetail(medicine.dose.raw, medicine.concentration, parsed.concentration),
+      });
+      continue;
+    }
+
+    const sheetForm = formClass(medicine.source.text);
+    const bottleForm = formClass(bottleText);
+    if (sheetForm && bottleForm && sheetForm !== bottleForm) {
+      verdicts.push({
+        kind: "FORM_MISMATCH",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `The bottle form does not match the sheet. The sheet line is shown. No dose was chosen from the bottle.`,
+      });
+      continue;
+    }
+
+    if (schedulesConflict(medicine.source.text, bottleText)) {
+      verdicts.push({
+        kind: "SCHEDULE_CONFLICT",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `The bottle schedule does not match the sheet. The sheet line is shown. No schedule was chosen from the bottle.`,
       });
       continue;
     }
@@ -145,6 +183,9 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     doseUnreadable: count("DOSE_UNREADABLE"),
     expired: count("EXPIRED"),
     labelConflict: count("LABEL_CONFLICT"),
+    formMismatch: count("FORM_MISMATCH"),
+    scheduleConflict: count("SCHEDULE_CONFLICT"),
+    concentrationMismatch: count("CONCENTRATION_MISMATCH"),
     safeToFollowSheet: false,
   };
   summary.safeToFollowSheet =
@@ -158,6 +199,25 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     summary.doseUnreadable === 0 &&
     summary.expired === 0 &&
     summary.labelConflict === 0 &&
+    summary.formMismatch === 0 &&
+    summary.scheduleConflict === 0 &&
+    summary.concentrationMismatch === 0 &&
     summary.match > 0;
   return summary;
+}
+
+function sameConcentration(sheet: Concentration | null, bottle: Concentration | null): boolean {
+  if (!sheet && !bottle) return true;
+  if (!sheet || !bottle) return false;
+  return sheet.perValue === bottle.perValue && sheet.perUnit === bottle.perUnit;
+}
+
+function concentrationDetail(
+  dose: string,
+  sheet: Concentration | null,
+  bottle: Concentration | null,
+): string {
+  const sheetText = sheet ? `${dose}/${sheet.raw}` : dose;
+  const bottleText = bottle ? `${dose}/${bottle.raw}` : dose;
+  return `The bottle reads ${bottleText}. The sheet says ${sheetText}. No dose was chosen from the bottle.`;
 }

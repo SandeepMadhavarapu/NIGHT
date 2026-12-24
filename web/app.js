@@ -478,6 +478,9 @@ function renderSummary(summary, conflictCount = 0) {
   const rows = [
     ["Match", summary.match],
     ["Different dose", summary.differentDose],
+    ["Concentration mismatch", summary.concentrationMismatch ?? 0],
+    ["Form mismatch", summary.formMismatch ?? 0],
+    ["Schedule conflict", summary.scheduleConflict ?? 0],
     ["Stopped on sheet", summary.stopped],
     ["Allergy conflict", summary.allergy],
     ["Expired", summary.expired],

@@ -8,11 +8,14 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 
 ## What the code owns
 
-- A medicine line is kept only when it has a name, a dose number, and a unit.
+- A medicine line is kept only when it has a name, one dose number, and a unit.
+- A dose range, two doses on one line, or two conflicting doses for the same medicine are refused. No dose is chosen.
+- A medicine that matches a stop line or an allergy line on the same sheet is left off the card.
 - The night card copies the sheet line. It does not rewrite the dose.
 - A line such as "Lisinopril as directed" is left off the card. No dose is guessed.
 - A blurred or empty page is refused. The card is not built.
-- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A matching milligram number is not a match when concentration, form, or schedule disagrees with the sheet.
 - Missed-dose advice appears only when the sheet has that line.
 - Timing chips copy phrases already on the sheet line, such as "once daily in the morning". They do not invent a clock time.
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
