@@ -12,7 +12,7 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - The night card copies the sheet line. It does not rewrite the dose.
 - A line such as "Lisinopril as directed" is left off the card. No dose is guessed.
 - A blurred or empty page is refused. The card is not built.
-- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
 - Missed-dose advice appears only when the sheet has that line.
 - Timing chips copy phrases already on the sheet line, such as "once daily in the morning". They do not invent a clock time.
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
@@ -21,8 +21,11 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - If the barcode and the printed label disagree, the app chooses no dose.
 - Brand names such as Lasix may match the generic name. The dose still has to match.
 - An expiry before the sheet date is named. No replacement dose is chosen.
+- The camera may capture a sheet or a bottle. The same reader and parser still decide.
+- The reconciliation board keeps the sheet dose beside the bottle claim.
+- Read-aloud speaks the quoted card lines only.
 
-OCR, PDF text, and barcodes may read. Code decides. The model is not asked to write the plan.
+OCR, PDF text, barcodes, and the camera may read. Code decides. The model is not asked to write the plan.
 
 ## Eval
 
@@ -32,9 +35,9 @@ Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-ou
 
 ## Demo path
 
-1. Open the heart sample, the heart sample photo, or the heart sample PDF.
+1. Run the judge demo. It starts with the tilted heart photo.
 2. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-3. Check the sample bag, the bottle photos, or the bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
+3. Check the sample bag. Furosemide 20 mg is a different dose. The board keeps the sheet dose.
 4. The disagreeing barcode chooses no dose.
 5. Incomplete dose leaves lisinopril off the card.
 6. An unreadable page refuses the card.

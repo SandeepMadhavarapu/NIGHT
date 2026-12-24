@@ -8,7 +8,9 @@ import { runEval } from "./src/eval/run.ts";
 import { readPhoto } from "./src/ocr.ts";
 import { readPdf } from "./src/pdf.ts";
 import { buildReceipt } from "./src/receipt.ts";
+import { buildReconcileBoard } from "./src/reconcile.ts";
 import { parseSheet } from "./src/sheet.ts";
+import { spokenCard } from "./src/spoken.ts";
 
 const root = process.cwd();
 const web = join(root, "web");
@@ -40,7 +42,7 @@ export function createApp(): Server {
       const text = String(body.text ?? "");
       const result = parseSheet(text);
       const card = buildNightCard(result);
-      json(res, { result, card, receipt: buildReceipt(result, card) });
+      json(res, { result, card, receipt: buildReceipt(result, card), spoken: spokenCard(card) });
       return;
     }
 
@@ -56,7 +58,12 @@ export function createApp(): Server {
       const verdicts = checkBag(sheet.plan, bottles);
       const summary = summarizeBag(verdicts);
       const card = buildNightCard(sheet);
-      json(res, { verdicts, summary, receipt: buildReceipt(sheet, card, verdicts, summary) });
+      json(res, {
+        verdicts,
+        summary,
+        board: buildReconcileBoard(sheet.plan, verdicts),
+        receipt: buildReceipt(sheet, card, verdicts, summary),
+      });
       return;
     }
 

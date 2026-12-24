@@ -6,6 +6,35 @@ The sheet owns every dose, warning, and appointment. Code copies those lines. A 
 
 This demo uses made-up sheets. It does not diagnose, change a dose, or replace a clinician.
 
+## The problem
+
+A family leaves hospital with a discharge sheet and a bag of bottles. On the first night, a wrong bottle or a guessed dose is the failure. First Night is for that night. It quotes the sheet, then checks the bag.
+
+## How AI is used
+
+Reading and deciding are separate.
+
+1. A photo, camera capture, or scanned PDF is read with Tesseract OCR. A text PDF is read with PDF.js. A bottle barcode is read with ZXing.
+2. The parser keeps a medicine line only when it has a name, a dose number, and a unit.
+3. The night card quotes those sheet lines. It does not rewrite a dose.
+4. The bag check compares each bottle with the sheet and names the mismatch.
+
+No model writes the plan. A barcode may identify a sample package. The sheet still owns the prescribed dose. If a barcode and the printed label disagree, no dose is chosen.
+
+```mermaid
+flowchart LR
+  photo[Sheet photo or camera] --> ocr[Tesseract OCR]
+  pdf[PDF] --> pdfjs[PDF.js text or page render]
+  pdfjs --> ocr
+  ocr --> parser[Sheet parser]
+  typed[Pasted sheet text] --> parser
+  parser --> card[Night card quotes the sheet]
+  bottle[Bottle photo or barcode] --> read[OCR and ZXing]
+  card --> bag[Bag check]
+  read --> bag
+  bag --> board[Sheet against the bag]
+```
+
 ## Run
 
 ```bash
@@ -19,14 +48,15 @@ Open http://127.0.0.1:4177
 
 ## What to try
 
-1. Heart sample, Heart sample photo, Heart sample PDF, or Scanned heart PDF. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-2. Tilted heart photo and Dim heart photo. Deskew and OCR still quote the same three doses.
-3. Bag tab. Load the sample bag, read the sample bottle photos, or read the sample bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
-4. Read the barcode that disagrees with the label. The app chooses no dose.
-5. Held-out brand names. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
-6. Incomplete dose. Lisinopril as directed is left off the card.
-7. Unreadable page. The card is not built.
-8. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
+1. Run the judge demo. It reads the tilted heart photo, locks the 40 mg line, checks a wrong bag, refuses a disagreeing barcode, leaves an incomplete dose off, refuses an unreadable page, and runs the held-out eval.
+2. Photograph the sheet with the camera, or open Heart sample photo, Tilted heart photo, Dim heart photo, Heart sample PDF, or Scanned heart PDF.
+3. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line. Tap a line to highlight the source. Print the fridge card, or read the quoted lines aloud.
+4. Bag tab. Load the sample bag, read the sample bottle photos, or read the sample bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop. The reconciliation board keeps the sheet dose beside the bottle claim.
+5. Read the barcode that disagrees with the label. The app chooses no dose.
+6. Held-out brand names. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
+7. Incomplete dose. Lisinopril as directed is left off the card.
+8. Unreadable page. The card is not built.
+9. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
 
 ## How a decision is made
 
@@ -37,6 +67,7 @@ Open http://127.0.0.1:4177
 - If a barcode and the printed label disagree, no dose is chosen.
 - A brand name such as Lasix may match furosemide. The dose still has to match the sheet.
 - Missed-dose advice appears only when the sheet has that line.
+- Read-aloud speaks the quoted card lines only.
 - See `THIRD_PARTY.md` for the libraries used to read PDFs, photos, and barcodes.
 
 ## Eval
@@ -44,3 +75,7 @@ Open http://127.0.0.1:4177
 Tuned sheets: `fixtures/tuned`.
 Held-out sheets: `fixtures/held-out`.
 `npm run eval` prints the score and exits non-zero if a medicine or dose was invented.
+
+## Track
+
+AI for Social Good. The first night home after discharge.

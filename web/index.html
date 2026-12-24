@@ -22,7 +22,7 @@
           Then check the medicine bag against that sheet. Nothing is guessed.
         </p>
         <div class="hero-actions">
-          <button type="button" id="guided-demo" class="primary">Run the guided demo</button>
+          <button type="button" id="guided-demo" class="primary">Run the judge demo</button>
           <button type="button" data-sample="/fixtures/tuned/heart-night.txt" class="ghost">Open the heart sample</button>
         </div>
       </div>
@@ -35,11 +35,16 @@
       <button type="button" data-tab="eval" class="rail-step"><span>04</span> Held-out eval</button>
     </nav>
 
+    <div id="demo-banner" class="demo-banner" hidden>
+      <strong id="demo-step">Judge demo</strong>
+      <span id="demo-note">Watching the sheet, the bag, and the refusals.</span>
+    </div>
+
     <main>
       <section id="sheet" class="stage">
         <div class="stage-copy">
           <h2>The sheet is the plan</h2>
-          <p>Use a sample, paste text, photograph a page, or open a PDF. A line without a name, a dose number, and a unit stays off the card.</p>
+          <p>Use a sample, the camera, a photo, a PDF, or pasted text. A line without a name, a dose number, and a unit stays off the card.</p>
         </div>
         <div class="sample-row" role="group" aria-label="Sample sheets">
           <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart sample</button>
@@ -55,14 +60,26 @@
           <button type="button" data-photo="/fixtures/photos/heart-sheet-dim.png">Dim heart photo</button>
           <button type="button" data-sample="/fixtures/held-out/brand-night.txt">Held-out brand names</button>
         </div>
+        <ol id="read-pipeline" class="pipeline">
+          <li data-step="photo"><span>01</span> Photo or file</li>
+          <li data-step="read"><span>02</span> AI reads the page</li>
+          <li data-step="parse"><span>03</span> Code parses the lines</li>
+          <li data-step="card"><span>04</span> Night card quotes the sheet</li>
+        </ol>
         <div class="split">
           <div class="paper-panel">
+            <div class="capture-row">
+              <button type="button" id="camera-sheet" class="primary">Photograph the sheet</button>
+              <button type="button" id="camera-bottle">Photograph a bottle</button>
+            </div>
             <label class="drop" id="sheet-drop">
               <input id="sheet-photo" type="file" accept="image/*,application/pdf" />
               <img id="sheet-preview" alt="" hidden />
               <span class="drop-title">Drop or choose a sheet photo or PDF</span>
               <span class="drop-note">PDF text or OCR may read the page. Code decides what the card may quote.</span>
             </label>
+            <p id="ocr-meta" class="meta" hidden></p>
+            <pre id="read-text" class="read-text" hidden></pre>
             <label class="field">
               Discharge sheet text
               <textarea id="sheet-text" rows="16" spellcheck="false" placeholder="Paste the discharge sheet here."></textarea>
@@ -70,7 +87,6 @@
             <div class="actions">
               <button type="button" id="build-card" class="primary">Build night card</button>
             </div>
-            <p id="ocr-meta" class="meta" hidden></p>
           </div>
           <aside class="rule-panel">
             <h3>What the code will not do</h3>
@@ -83,6 +99,7 @@
               <li>Let a barcode or PDF choose a dose</li>
               <li>Pick a side when a barcode and a label disagree</li>
             </ul>
+            <p class="ai-note">Tesseract OCR, PDF.js, and a barcode reader may read. The parser copies sheet lines. No model writes a dose.</p>
           </aside>
         </div>
       </section>
@@ -92,6 +109,12 @@
           <h2>Tonight’s fridge card</h2>
           <p id="sheet-status" class="status" role="status">Build a card from the sheet first.</p>
         </div>
+        <ol class="pipeline card-pipeline" aria-label="How this card was built">
+          <li data-step="photo"><span>01</span> Photo or file</li>
+          <li data-step="read"><span>02</span> AI reads the page</li>
+          <li data-step="parse"><span>03</span> Code parses the lines</li>
+          <li data-step="card"><span>04</span> Night card quotes the sheet</li>
+        </ol>
         <div class="card-layout">
           <figure class="fridge-frame">
             <img src="/art/fridge.jpg" alt="A blank card held on a refrigerator door by a round magnet" />
@@ -99,13 +122,16 @@
           </figure>
           <article class="fridge-card" id="fridge-card">
             <header class="fridge-head">
-              <p>First Night</p>
-              <strong>Quoted from the discharge sheet</strong>
+              <p>Quoted from the sheet</p>
+              <strong>First Night</strong>
             </header>
             <div class="actions">
               <button type="button" id="print-card" class="primary">Print fridge card</button>
+              <button type="button" id="read-card">Read the card aloud</button>
+              <button type="button" id="stop-read">Stop reading</button>
               <button type="button" data-tab="bag">Check the bag</button>
             </div>
+            <p id="speak-status" class="speak-status" hidden></p>
             <ol id="card" class="card"></ol>
             <div class="actions">
               <button type="button" id="download-card">Download fridge card</button>
@@ -144,6 +170,7 @@
           </div>
           <aside class="summary-panel" id="bag-summary" hidden></aside>
         </div>
+        <div id="reconcile-board" class="reconcile" hidden></div>
         <ul id="verdicts" class="verdicts"></ul>
       </section>
 
@@ -157,6 +184,20 @@
         <ul id="eval-failures"></ul>
       </section>
     </main>
+
+    <div id="camera-panel" class="camera-panel" hidden>
+      <div class="camera-card">
+        <p class="eyebrow" id="camera-kicker">Camera</p>
+        <h2 id="camera-title">Photograph the sheet</h2>
+        <video id="camera-video" playsinline autoplay muted></video>
+        <canvas id="camera-canvas" hidden></canvas>
+        <p id="camera-status" class="meta">The camera reads a photo. Code still decides the card.</p>
+        <div class="actions">
+          <button type="button" id="camera-capture" class="primary">Capture photo</button>
+          <button type="button" id="camera-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
 
     <footer>
       <p>First Night quotes the sheet. It does not diagnose, change a dose, or replace the clinician.</p>

@@ -30,7 +30,12 @@ after(async () => {
 test("home page and heart fixture are served", async () => {
   const home = await fetch(`${base}/`);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /First Night/);
+  const html = await home.text();
+  assert.match(html, /First Night/);
+  assert.match(html, /Photograph the sheet/);
+  assert.match(html, /Run the judge demo/);
+  assert.match(html, /Read the card aloud/);
+  assert.match(html, /AI reads the page/);
   const fixture = await fetch(`${base}/fixtures/tuned/heart-night.txt`);
   assert.equal(fixture.status, 200);
   assert.match(await fixture.text(), /Furosemide 40 mg/);
@@ -49,6 +54,8 @@ test("sheet API builds a night card from the heart sample", async () => {
   const data = await response.json();
   assert.equal(data.result.status, "READY");
   assert.equal(data.card.some((item: { body: string }) => item.body.includes("Furosemide 40 mg")), true);
+  assert.match(data.spoken, /Furosemide 40 mg/);
+  assert.equal(data.spoken.includes("20 mg"), false);
 });
 
 test("unreadable sheet API refuses the card", async () => {
@@ -74,6 +81,8 @@ test("bag API flags the wrong furosemide dose", async () => {
   });
   const data = await response.json();
   assert.equal(data.verdicts[0].kind, "DIFFERENT_DOSE");
+  assert.equal(data.board[0].sheetDose, "40 mg");
+  assert.equal(data.board[0].kind, "DIFFERENT_DOSE");
 });
 
 test("eval API reports zero invented doses", async () => {

@@ -9,11 +9,28 @@ const sheetPreview = document.querySelector("#sheet-preview");
 const ocrMeta = document.querySelector("#ocr-meta");
 const bagSummary = document.querySelector("#bag-summary");
 const sheetSource = document.querySelector("#sheet-source");
+const pipeline = document.querySelector("#read-pipeline");
+const readText = document.querySelector("#read-text");
+const reconcileBoard = document.querySelector("#reconcile-board");
+const speakStatus = document.querySelector("#speak-status");
+const demoBanner = document.querySelector("#demo-banner");
+const demoStep = document.querySelector("#demo-step");
+const demoNote = document.querySelector("#demo-note");
+const cameraPanel = document.querySelector("#camera-panel");
+const cameraVideo = document.querySelector("#camera-video");
+const cameraCanvas = document.querySelector("#camera-canvas");
+const cameraStatus = document.querySelector("#camera-status");
+const cameraTitle = document.querySelector("#camera-title");
 
 let currentSheet = "";
 let currentReceipt = null;
 let currentCard = [];
+let currentSpoken = "";
+let currentResult = null;
 let pendingConflicts = [];
+let cameraStream = null;
+let cameraTarget = "sheet";
+let demoRunning = false;
 
 document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
@@ -24,7 +41,10 @@ document.querySelectorAll("[data-sample]").forEach((button) => {
     const response = await fetch(button.dataset.sample);
     sheetText.value = await response.text();
     sheetPreview.hidden = true;
+    document.querySelector("#sheet-drop").classList.remove("has-preview");
     ocrMeta.hidden = true;
+    readText.hidden = true;
+    setPipeline("parse", "Pasted sheet text. The parser decides what the card may quote.");
     await buildCard();
   });
 });
@@ -35,11 +55,7 @@ document.querySelectorAll("[data-photo]").forEach((button) => {
     sheetStatus.textContent = "Reading the sample photo…";
     const response = await fetch(button.dataset.photo);
     const blob = await response.blob();
-    showPreview(blob);
-    const photo = await readPhoto(blob);
-    sheetText.value = photo.text;
-    setOcrMeta(photo.confidence);
-    await buildCard();
+    await readSheetFile(blob);
   });
 });
 
@@ -57,15 +73,7 @@ bindDrop("#sheet-drop", "#sheet-photo", async (file) => {
 });
 
 bindDrop("#bottle-drop", "#bottle-photo", async (file) => {
-  const bottle = await readBottlePhoto(file);
-  if (bottle.conflict) {
-    pendingConflicts.push(bottle);
-    bottleText.value = [bottleText.value.trim(), ""].filter(Boolean).join("\n");
-    return;
-  }
-  if (bottle.bottleText) {
-    bottleText.value = [bottleText.value.trim(), bottle.bottleText].filter(Boolean).join("\n");
-  }
+  await addBottlePhoto(file);
 });
 
 document.querySelector("#build-card").addEventListener("click", buildCard);
@@ -73,6 +81,12 @@ document.querySelector("#print-card").addEventListener("click", () => window.pri
 document.querySelector("#guided-demo").addEventListener("click", runGuidedDemo);
 document.querySelector("#download-card").addEventListener("click", downloadCard);
 document.querySelector("#download-receipt").addEventListener("click", downloadReceipt);
+document.querySelector("#read-card").addEventListener("click", readCardAloud);
+document.querySelector("#stop-read").addEventListener("click", stopReading);
+document.querySelector("#camera-sheet").addEventListener("click", () => openCamera("sheet"));
+document.querySelector("#camera-bottle").addEventListener("click", () => openCamera("bottle"));
+document.querySelector("#camera-capture").addEventListener("click", captureCamera);
+document.querySelector("#camera-cancel").addEventListener("click", closeCamera);
 
 document.querySelector("#load-wrong-bag").addEventListener("click", () => {
   pendingConflicts = [];
@@ -120,14 +134,7 @@ document.querySelector("#load-bag-barcodes").addEventListener("click", async () 
   await checkBag();
 });
 
-document.querySelector("#load-label-conflict").addEventListener("click", async () => {
-  pendingConflicts = [];
-  const blob = await (await fetch("/fixtures/photos/barcode-conflict.png")).blob();
-  const bottle = await readBottlePhoto(blob);
-  if (bottle.conflict) pendingConflicts.push(bottle);
-  bottleText.value = "";
-  await checkBag();
-});
+document.querySelector("#load-label-conflict").addEventListener("click", loadLabelConflict);
 
 document.querySelector("#check-bag").addEventListener("click", checkBag);
 document.querySelector("#run-eval").addEventListener("click", runEval);
@@ -158,12 +165,15 @@ function bindDrop(dropSelector, inputSelector, onFile) {
 }
 
 function showPreview(blob) {
+  const drop = document.querySelector("#sheet-drop");
   if (!blob.type.startsWith("image/")) {
     sheetPreview.hidden = true;
+    drop.classList.remove("has-preview");
     return;
   }
   sheetPreview.src = URL.createObjectURL(blob);
   sheetPreview.hidden = false;
+  drop.classList.add("has-preview");
 }
 
 function setOcrMeta(confidence, source) {
@@ -175,19 +185,60 @@ function setOcrMeta(confidence, source) {
   ocrMeta.textContent = `Photo read with OCR confidence ${Math.round(confidence)}. The card still quotes only parsed sheet lines.`;
 }
 
+function setPipeline(step, note) {
+  const order = ["photo", "read", "parse", "card"];
+  const active = order.indexOf(step);
+  document.querySelectorAll(".pipeline").forEach((list) => {
+    list.hidden = false;
+    list.querySelectorAll("li").forEach((item) => {
+      const index = order.indexOf(item.dataset.step);
+      item.classList.toggle("done", index < active);
+      item.classList.toggle("active", index === active);
+    });
+  });
+  if (note) ocrMeta.hidden = false;
+}
+
+function showReadText(text) {
+  readText.hidden = !text;
+  readText.textContent = text || "";
+}
+
 async function readSheetFile(file) {
+  showTab("sheet");
   showPreview(file);
+  setPipeline("photo");
   if (file.type === "application/pdf" || file.name?.endsWith(".pdf")) {
+    setPipeline("read");
     const pdf = await readPdf(file);
     sheetText.value = pdf.text;
+    showReadText(pdf.text);
     setOcrMeta(pdf.confidence ?? 0, pdf.source);
+    setPipeline("parse");
+    if (demoRunning) await pause(900);
     await buildCard();
     return;
   }
+  setPipeline("read");
   const photo = await readPhoto(file);
   sheetText.value = photo.text;
+  showReadText(photo.text);
   setOcrMeta(photo.confidence);
+  setPipeline("parse");
+  if (demoRunning) await pause(900);
   await buildCard();
+}
+
+async function addBottlePhoto(file) {
+  const bottle = await readBottlePhoto(file);
+  if (bottle.conflict) {
+    pendingConflicts.push(bottle);
+    bottleText.value = [bottleText.value.trim(), ""].filter(Boolean).join("\n");
+    return;
+  }
+  if (bottle.bottleText) {
+    bottleText.value = [bottleText.value.trim(), bottle.bottleText].filter(Boolean).join("\n");
+  }
 }
 
 async function readPhoto(file) {
@@ -249,6 +300,8 @@ async function buildCard() {
   const status = data.result.status;
   currentReceipt = data.receipt;
   currentCard = data.card;
+  currentSpoken = data.spoken || spokenFromCard(data.card);
+  currentResult = data.result;
   sheetStatus.textContent =
     status === "READY"
       ? "Night card built from the sheet."
@@ -259,20 +312,26 @@ async function buildCard() {
   card.innerHTML = data.card
     .map((item) => {
       const chips = [
-        item.doseLabel ? `<span class="dose-chip">${escapeHtml(item.doseLabel)}</span>` : "",
         item.timing ? `<span class="time-chip">${escapeHtml(item.timing)}</span>` : "",
       ].join("");
+      const dose = item.doseLabel ? `<strong class="dose-hero">${escapeHtml(item.doseLabel)}</strong>` : "";
       const cite = item.citation
         ? `<span class="cite">Sheet line ${item.citation.lineNumber}</span>`
         : "";
       const line = item.citation ? ` data-line="${item.citation.lineNumber}"` : "";
-      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${chips}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
+      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${dose}${chips}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
     })
     .join("");
   card.querySelectorAll("[data-line]").forEach((item) => {
     item.addEventListener("click", () => highlightSheetLine(Number(item.dataset.line)));
   });
   sheetSource.hidden = true;
+  speakStatus.hidden = true;
+  setPipeline("card");
+  document.querySelectorAll(".pipeline li").forEach((item) => {
+    item.classList.add("done");
+    item.classList.remove("active");
+  });
   showTab("night-card");
 }
 
@@ -285,6 +344,34 @@ function highlightSheetLine(lineNumber) {
       return index + 1 === lineNumber ? `<span class="mark">${text}</span>` : text;
     })
     .join("\n");
+  sheetSource.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function loadLabelConflict() {
+  pendingConflicts = [];
+  const blob = await (await fetch("/fixtures/photos/barcode-conflict.png")).blob();
+  const bottle = await readBottlePhoto(blob);
+  if (bottle.conflict) pendingConflicts.push(bottle);
+  if (!bottleText.value.trim()) {
+    renderSummary({
+      match: 0,
+      differentDose: 0,
+      stopped: 0,
+      allergy: 0,
+      expired: 0,
+      notOnSheet: 0,
+      missing: 0,
+      duplicate: 0,
+      safeToFollowSheet: false,
+    }, pendingConflicts.length);
+    renderBoard([], pendingConflicts.map(conflictRow));
+    verdicts.innerHTML = pendingConflicts
+      .map((item) => `<li class="verdict LABEL_CONFLICT"><strong>LABEL CONFLICT</strong><div>${escapeHtml(item.detail)}</div></li>`)
+      .join("");
+    showTab("bag");
+    return;
+  }
+  await checkBag();
 }
 
 async function checkBag() {
@@ -298,16 +385,14 @@ async function checkBag() {
   if (!response.ok) {
     verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>UNREADABLE</strong><div>${escapeHtml(data.error)}</div></li>`;
     bagSummary.hidden = true;
+    reconcileBoard.hidden = true;
     return;
   }
   currentReceipt = data.receipt;
-  const conflictVerdicts = pendingConflicts.map((item) => ({
-    kind: "LABEL_CONFLICT",
-    detail: item.detail,
-    sheetLine: null,
-  }));
+  const conflictVerdicts = pendingConflicts.map(conflictRow);
   const allVerdicts = [...conflictVerdicts, ...data.verdicts];
   renderSummary(data.summary, conflictVerdicts.length);
+  renderBoard(data.board || boardFromVerdicts(data.verdicts), conflictVerdicts);
   verdicts.innerHTML = allVerdicts
     .map((item) => {
       const cite = item.sheetLine
@@ -325,6 +410,7 @@ function renderSummary(summary, conflictCount = 0) {
     return;
   }
   bagSummary.hidden = false;
+  const follow = summary.safeToFollowSheet && conflictCount === 0 ? "Yes" : "No";
   const rows = [
     ["Match", summary.match],
     ["Different dose", summary.differentDose],
@@ -335,11 +421,37 @@ function renderSummary(summary, conflictCount = 0) {
     ["Not on sheet", summary.notOnSheet],
     ["Missing from bag", summary.missing],
     ["Duplicate", summary.duplicate],
-    ["Follow the sheet only", summary.safeToFollowSheet && conflictCount === 0 ? "Yes" : "No"],
+    ["Follow the sheet only", follow],
   ];
-  bagSummary.innerHTML = `<h3>Bag summary</h3><dl class="summary-grid">${rows
+  bagSummary.innerHTML = `<h3>Bag summary</h3><p class="follow ${follow === "Yes" ? "yes" : "no"}">Follow the sheet only: ${follow}</p><dl class="summary-grid">${rows
     .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
     .join("")}</dl>`;
+}
+
+function renderBoard(board, conflicts) {
+  const rows = [
+    ...conflicts.map((item) => ({
+      medicineName: item.medicineName,
+      sheetDose: "No dose chosen",
+      sheetLine: 0,
+      sheetText: "The barcode and the printed label disagree.",
+      bagText: item.bottleText || item.detail,
+      kind: "LABEL_CONFLICT",
+      detail: item.detail,
+    })),
+    ...board,
+  ];
+  if (rows.length === 0) {
+    reconcileBoard.hidden = true;
+    return;
+  }
+  reconcileBoard.hidden = false;
+  reconcileBoard.innerHTML = `<h3>Sheet against the bag</h3><div class="board-head"><span>Sheet</span><span>Bag</span><span>Verdict</span></div>${rows
+    .map((row) => {
+      const line = row.sheetLine ? `Sheet line ${row.sheetLine}` : "No sheet line";
+      return `<article class="board-row ${escapeHtml(row.kind)}"><div><strong>${escapeHtml(row.medicineName)}</strong><b>${escapeHtml(row.sheetDose)}</b><p>${escapeHtml(row.sheetText)}</p><span>${escapeHtml(line)}</span></div><div><p>${escapeHtml(row.bagText || "Not found in the bag")}</p></div><div><strong>${escapeHtml(String(row.kind).replaceAll("_", " "))}</strong><p>${escapeHtml(row.detail)}</p></div></article>`;
+    })
+    .join("")}`;
 }
 
 async function runEval() {
@@ -360,25 +472,80 @@ async function runEval() {
     .map(([label, value]) => `<article class="eval-tile"><span>${label}</span><strong>${value}</strong></article>`)
     .join("");
   evalFailures.innerHTML = report.failures.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  showTab("eval");
+}
+
+function pause(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function setDemo(step, note) {
+  demoBanner.hidden = false;
+  demoStep.textContent = step;
+  demoNote.textContent = note;
 }
 
 async function runGuidedDemo() {
-  const response = await fetch("/fixtures/tuned/heart-night.txt");
-  sheetText.value = await response.text();
-  await buildCard();
-  showTab("bag");
-  pendingConflicts = [];
-  bottleText.value = [
-    "FUROSEMIDE 20 MG tablets",
-    "LISINOPRIL 10 MG",
-    "METFORMIN 500 MG",
-    "IBUPROFEN 200 MG",
-  ].join("\n");
-  await checkBag();
+  if (demoRunning) return;
+  demoRunning = true;
+  try {
+    setDemo("1 of 7", "Reading a tilted discharge photo. OCR reads. Code decides.");
+    showTab("sheet");
+    const photo = await (await fetch("/fixtures/photos/heart-sheet-tilted.png")).blob();
+    await readSheetFile(photo);
+    await pause(1400);
+    const furo = currentCard.find((item) => item.heading.toLowerCase() === "furosemide");
+    if (furo?.citation) highlightSheetLine(furo.citation.lineNumber);
+    setDemo("2 of 7", "The 40 mg dose stays on sheet line 6.");
+    await pause(1400);
+
+    setDemo("3 of 7", "The bag says furosemide 20 mg. The sheet still says 40 mg.");
+    pendingConflicts = [];
+    bottleText.value = [
+      "FUROSEMIDE 20 MG tablets",
+      "LISINOPRIL 10 MG",
+      "METFORMIN 500 MG",
+      "IBUPROFEN 200 MG",
+    ].join("\n");
+    await checkBag();
+    await pause(1600);
+
+    setDemo("4 of 7", "The barcode and the printed label disagree. No dose is chosen.");
+    await loadLabelConflict();
+    await pause(1600);
+
+    setDemo("5 of 7", "Lisinopril as directed has no dose, so it stays off the card.");
+    const incomplete = await (await fetch("/fixtures/held-out/incomplete-dose.txt")).text();
+    sheetText.value = incomplete;
+    sheetPreview.hidden = true;
+    document.querySelector("#sheet-drop").classList.remove("has-preview");
+    readText.hidden = true;
+    await buildCard();
+    await pause(1600);
+
+    setDemo("6 of 7", "An unreadable page builds no card. No dose is invented.");
+    const unreadable = await (await fetch("/fixtures/held-out/unreadable.txt")).text();
+    sheetText.value = unreadable;
+    await buildCard();
+    await pause(1600);
+
+    setDemo("7 of 7", "Held-out sheets are scored. Invented doses must stay at zero.");
+    await runEval();
+    await pause(800);
+    setDemo("Judge demo finished", "Quote the sheet. Check the bag. Invent no dose.");
+  } finally {
+    demoRunning = false;
+  }
 }
 
 function downloadCard() {
-  const text = currentCard.map((item) => `${item.heading}: ${item.body}`).join("\n");
+  const text = currentCard
+    .map((item) => {
+      const dose = item.doseLabel ? ` ${item.doseLabel}` : "";
+      const cite = item.citation ? ` (sheet line ${item.citation.lineNumber})` : "";
+      return `${item.heading}${dose}: ${item.body}${cite}`;
+    })
+    .join("\n");
   downloadText("first-night-card.txt", text || "Build a card first.");
 }
 
@@ -393,6 +560,116 @@ function downloadText(name, text) {
   link.download = name;
   link.click();
   URL.revokeObjectURL(link.href);
+}
+
+function readCardAloud() {
+  speakStatus.hidden = false;
+  if (!currentSpoken) {
+    speakStatus.textContent = "Build a card first.";
+    return;
+  }
+  if (!window.speechSynthesis) {
+    speakStatus.textContent = "This browser cannot read the card aloud.";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(currentSpoken);
+  utterance.rate = 0.94;
+  utterance.onend = () => {
+    speakStatus.textContent = "Finished reading the quoted card.";
+  };
+  speakStatus.textContent = "Reading only the quoted sheet lines.";
+  window.speechSynthesis.speak(utterance);
+}
+
+function stopReading() {
+  window.speechSynthesis?.cancel();
+  speakStatus.hidden = false;
+  speakStatus.textContent = "Reading stopped.";
+}
+
+async function openCamera(target) {
+  cameraTarget = target;
+  cameraTitle.textContent = target === "sheet" ? "Photograph the sheet" : "Photograph a bottle";
+  cameraPanel.hidden = false;
+  cameraStatus.textContent = "Starting the camera…";
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cameraStatus.textContent = "This browser has no camera access. Choose a photo instead.";
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false,
+    });
+    cameraVideo.srcObject = cameraStream;
+    await cameraVideo.play();
+    cameraStatus.textContent = "Hold the page steady, then capture. Code still decides the card.";
+  } catch {
+    cameraStatus.textContent = "The camera could not be opened. Choose a photo instead.";
+  }
+}
+
+async function captureCamera() {
+  if (!cameraStream || !cameraVideo.videoWidth) {
+    cameraStatus.textContent = "The camera is not ready yet.";
+    return;
+  }
+  cameraCanvas.width = cameraVideo.videoWidth;
+  cameraCanvas.height = cameraVideo.videoHeight;
+  const context = cameraCanvas.getContext("2d");
+  context.drawImage(cameraVideo, 0, 0);
+  const blob = await new Promise((resolve) => cameraCanvas.toBlob(resolve, "image/jpeg", 0.92));
+  closeCamera();
+  if (!blob) return;
+  if (cameraTarget === "sheet") await readSheetFile(blob);
+  else {
+    await addBottlePhoto(blob);
+    showTab("bag");
+  }
+}
+
+function closeCamera() {
+  cameraStream?.getTracks().forEach((track) => track.stop());
+  cameraStream = null;
+  cameraVideo.srcObject = null;
+  cameraPanel.hidden = true;
+}
+
+function conflictRow(item) {
+  const barcode = item.product ? `${item.product.name} ${item.product.strength}` : "Barcode unread";
+  const label = item.ocrText || "Printed label unread";
+  return {
+    kind: "LABEL_CONFLICT",
+    detail: item.detail,
+    sheetLine: null,
+    medicineName: item.product?.name || "Label conflict",
+    bottleText: `Barcode ${barcode}. Label ${label}.`,
+  };
+}
+
+function spokenFromCard(items) {
+  return items
+    .map((item) => {
+      const cite = item.citation ? ` Sheet line ${item.citation.lineNumber}.` : "";
+      const body = String(item.body || "").replace(/\.+$/, "");
+      return `${item.heading}. ${body}.${cite}`;
+    })
+    .join(" ");
+}
+
+function boardFromVerdicts(items) {
+  return items
+    .filter((item) => item.medicineName || item.kind === "MISSING_FROM_BAG")
+    .map((item) => ({
+      medicineName: item.medicineName || "Sheet medicine",
+      sheetDose: item.sheetLine?.text || "See the sheet",
+      sheetLine: item.sheetLine?.lineNumber || 0,
+      sheetText: item.sheetLine?.text || "The sheet line is the source.",
+      bagText: item.bottleText || null,
+      kind: item.kind,
+      detail: item.detail,
+    }));
 }
 
 function escapeHtml(value) {
