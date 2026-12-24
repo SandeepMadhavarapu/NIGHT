@@ -1,8 +1,9 @@
 import { canonicalName } from "./aliases.ts";
 import { parseBottle } from "./bottle.ts";
 import { isExpired, parseExpiry, parseFlexibleDate } from "./dates.ts";
-import { formClass, schedulesConflict } from "./form.ts";
+import { formClass, quotedForm, schedulesConflict } from "./form.ts";
 import { dosesEqual } from "./normalize.ts";
+import { foodsConflict, routesConflict } from "./route.ts";
 import { allergyLineFor, medicineOnSheet, stoppedLineFor } from "./sheet.ts";
 import type { BagSummary, BagVerdict, Concentration, Plan } from "./types.ts";
 
@@ -123,13 +124,40 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
 
     const sheetForm = formClass(medicine.source.text);
     const bottleForm = formClass(bottleText);
-    if (sheetForm && bottleForm && sheetForm !== bottleForm) {
+    const sheetQuoted = normalizeForm(quotedForm(medicine.source.text));
+    const bottleQuoted = normalizeForm(quotedForm(bottleText));
+    if (
+      (sheetForm && bottleForm && sheetForm !== bottleForm) ||
+      (sheetQuoted && bottleQuoted && sheetQuoted !== bottleQuoted)
+    ) {
       verdicts.push({
         kind: "FORM_MISMATCH",
         bottleText,
         medicineName: medicine.name,
         sheetLine: medicine.source,
         detail: `The bottle form does not match the sheet. The sheet line is shown. No dose was chosen from the bottle.`,
+      });
+      continue;
+    }
+
+    if (routesConflict(medicine.source.text, bottleText)) {
+      verdicts.push({
+        kind: "ROUTE_MISMATCH",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `The bottle route does not match the sheet. The sheet line is shown. No route was chosen from the bottle.`,
+      });
+      continue;
+    }
+
+    if (foodsConflict(medicine.source.text, bottleText)) {
+      verdicts.push({
+        kind: "FOOD_CONFLICT",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `The bottle food instruction does not match the sheet. The sheet line is shown. No food instruction was chosen from the bottle.`,
       });
       continue;
     }
@@ -169,7 +197,10 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   return verdicts;
 }
 
-export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
+export function summarizeBag(
+  verdicts: BagVerdict[],
+  options: { sheetStatus?: "READY" | "CHECK" | "UNREADABLE"; proofOk?: boolean } = {},
+): BagSummary {
   const count = (kind: BagVerdict["kind"]) => verdicts.filter((item) => item.kind === kind).length;
   const summary: BagSummary = {
     match: count("MATCH"),
@@ -186,9 +217,14 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     formMismatch: count("FORM_MISMATCH"),
     scheduleConflict: count("SCHEDULE_CONFLICT"),
     concentrationMismatch: count("CONCENTRATION_MISMATCH"),
+    routeMismatch: count("ROUTE_MISMATCH"),
+    foodConflict: count("FOOD_CONFLICT"),
     safeToFollowSheet: false,
   };
   summary.safeToFollowSheet =
+    options.sheetStatus !== "CHECK" &&
+    options.sheetStatus !== "UNREADABLE" &&
+    options.proofOk !== false &&
     summary.differentDose === 0 &&
     summary.notOnSheet === 0 &&
     summary.missing === 0 &&
@@ -202,8 +238,15 @@ export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
     summary.formMismatch === 0 &&
     summary.scheduleConflict === 0 &&
     summary.concentrationMismatch === 0 &&
+    summary.routeMismatch === 0 &&
+    summary.foodConflict === 0 &&
     summary.match > 0;
   return summary;
+}
+
+function normalizeForm(form: string | null): string | null {
+  if (!form) return null;
+  return form.toLowerCase().replace(/s$/, "");
 }
 
 function sameConcentration(sheet: Concentration | null, bottle: Concentration | null): boolean {

@@ -56,6 +56,8 @@ test("sheet API builds a night card from the heart sample", async () => {
   });
   const data = await response.json();
   assert.equal(data.result.status, "READY");
+  assert.equal(data.proof.ok, true);
+  assert.equal(data.proof.inventedDose, false);
   assert.equal(data.card.some((item: { body: string }) => item.body.includes("Furosemide 40 mg")), true);
   assert.match(data.spoken, /Furosemide 40 mg/);
   assert.equal(data.spoken.includes("20 mg"), false);

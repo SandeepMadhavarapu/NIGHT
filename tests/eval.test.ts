@@ -13,5 +13,6 @@ test("held-out eval invents no medicine and no dose", () => {
   assert.equal(report.callIfExact, report.sheets);
   assert.equal(report.missedDoseExact, report.sheets);
   assert.equal(report.bagVerdictsCorrect, report.bagVerdicts);
+  assert.equal(report.proofsOk, report.sheets);
   assert.deepEqual(report.failures, []);
 });

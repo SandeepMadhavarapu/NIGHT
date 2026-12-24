@@ -59,17 +59,24 @@ The public app is https://first-night.vercel.app
 7. Dose range, two doses on one line, or two conflicting lines. No dose is chosen from those lines.
 8. A medicine that is also listed under stop, or that matches an allergy line, is left off the card.
 9. A 250 mg bottle does not match a sheet line that says 250 mg/5 ml.
-10. Unreadable page. The card is not built.
-11. Accuracy score. Sheets kept aside are scored separately. Invented medicines and invented doses must be 0.
+10. A hold line stays on the card as stop. A taper or a rate such as 25 mcg/hr chooses no dose.
+11. A penicillin allergy leaves amoxicillin off the card. Cephalexin is not treated as penicillin.
+12. A bottle that disagrees on route, food, or tablet versus capsule is named. The sheet line stays.
+13. Unreadable page. The card is not built.
+14. Accuracy score. Sheets kept aside are scored separately. Invented medicines and invented doses must be 0. Every scored sheet must pass the proof that each kept dose is on its line.
 
 ## How a decision is made
 
 - A medicine line is kept only when it has a name, one dose number, and a unit.
 - A dose range, two doses on one line, or two conflicting lines for the same medicine leave that dose off the card.
-- A medicine that matches a stop line or an allergy line on the same sheet is left off the card.
+- A medicine that matches a stop line, a hold line, or an allergy line on the same sheet is left off the card.
+- A penicillin allergy also withholds amoxicillin and the other names in that family. It does not withhold cephalexin.
+- A taper line or a rate such as mcg/hr chooses no dose.
 - The night card quotes the sheet line. It does not rewrite the dose.
-- Bag verdicts are MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
-- A matching milligram number is not enough when the sheet and the bottle disagree on concentration, form, or schedule.
+- After the card is built, a proof checks that each kept name and dose number appear on the cited sheet line. If the proof fails, the card is refused.
+- Bag verdicts are MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, ROUTE MISMATCH, FOOD CONFLICT, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A matching milligram number is not enough when the sheet and the bottle disagree on concentration, form, route, food, or schedule.
+- A sheet that still has a line to check is not marked safe to follow, even if the kept bottles match.
 - A barcode may identify an example package. The sheet still owns the prescribed dose.
 - If a barcode and the printed label disagree, no dose is chosen.
 - A brand name such as Lasix may match furosemide. The dose still has to match the sheet.

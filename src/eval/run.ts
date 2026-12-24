@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { checkBag } from "../bag.ts";
-import { buildNightCard, cardQuotesOnlySheet } from "../card.ts";
-import { parseSheet } from "../sheet.ts";
+import { checkBag, summarizeBag } from "../bag.ts";
+import { cardQuotesOnlySheet } from "../card.ts";
+import { decideSheet, proveBag } from "../proof.ts";
 import { bagCases, sheetCases } from "./cases.ts";
 
 export type EvalReport = {
@@ -19,6 +19,7 @@ export type EvalReport = {
   bagVerdicts: number;
   heldOutSheets: number;
   heldOutStatusCorrect: number;
+  proofsOk: number;
   failures: string[];
 };
 
@@ -37,13 +38,17 @@ export function runEval(root = process.cwd()): EvalReport {
     bagVerdicts: 0,
     heldOutSheets: sheetCases.filter((item) => item.split === "held-out").length,
     heldOutStatusCorrect: 0,
+    proofsOk: 0,
     failures: [],
   };
 
   for (const item of sheetCases) {
     const text = readFileSync(resolve(root, item.file), "utf8");
-    const result = parseSheet(text);
-    const card = buildNightCard(result);
+    const decided = decideSheet(text);
+    const result = decided.result;
+    const card = decided.card;
+    if (decided.proof.ok) report.proofsOk += 1;
+    else report.failures.push(`${item.id}: sheet proof failed`);
     if (result.status === item.expectStatus) {
       report.statusCorrect += 1;
       if (item.split === "held-out") report.heldOutStatusCorrect += 1;
@@ -97,12 +102,18 @@ export function runEval(root = process.cwd()): EvalReport {
   }
 
   for (const item of bagCases) {
-    const sheet = parseSheet(readFileSync(resolve(root, item.sheet), "utf8"));
+    const decided = decideSheet(readFileSync(resolve(root, item.sheet), "utf8"));
+    const sheet = decided.result;
     if (sheet.status === "UNREADABLE") {
       report.failures.push(`${item.id}: sheet unreadable`);
       continue;
     }
     const verdicts = checkBag(sheet.plan, item.bottles);
+    const bagProof = proveBag(sheet.plan, item.bottles, verdicts);
+    if (!decided.proof.ok || !bagProof.ok) report.failures.push(`${item.id}: bag proof failed`);
+    if (sheet.status === "CHECK" && summarizeBag(verdicts, { sheetStatus: sheet.status, proofOk: bagProof.ok }).safeToFollowSheet) {
+      report.failures.push(`${item.id}: a CHECK sheet was marked safe to follow`);
+    }
     const bottleVerdicts = verdicts.filter((verdict) => verdict.kind !== "MISSING_FROM_BAG");
     report.bagVerdicts += item.expectKinds.length;
     item.expectKinds.forEach((kind, index) => {

@@ -49,6 +49,10 @@ test("a plain bottle does not match a sheet concentration", () => {
   assert.equal(sheet.status, "READY");
   if (sheet.status !== "READY") return;
   assert.equal(sheet.plan.medicines[0]?.concentration?.raw, "5 ml");
+  assert.equal(
+    buildNightCard(sheet).find((item) => item.kind === "medicine")?.doseLabel,
+    "250 mg/5 ml",
+  );
   const verdicts = checkBag(sheet.plan, ["AMOXICILLIN 250 MG"]);
   assert.equal(verdicts[0]?.kind, "CONCENTRATION_MISMATCH");
   assert.match(verdicts[0]?.detail ?? "", /250 mg\/5 ml/);
@@ -98,6 +102,83 @@ test("a duplicate bottle stays on the reconciliation board", () => {
   assert.equal(rows.length, 2);
   assert.equal(rows[1]?.kind, "DUPLICATE");
   assert.equal(rows.every((row) => row.sheetDose === "10 mg"), true);
+});
+
+test("a hold line is kept as stop and the held medicine stays off the card", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/hold-and-take.txt", "utf8"));
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.deepEqual(result.plan.medicines.map((item) => item.name), ["Furosemide"]);
+  assert.equal(result.plan.stopped.some((line) => /warfarin/i.test(line.text)), true);
+});
+
+test("a taper line chooses no dose", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/taper-dose.txt", "utf8"));
+  assert.equal(result.status, "CHECK");
+  if (result.status !== "CHECK") return;
+  assert.equal(result.plan.medicines.some((item) => /prednisolone/i.test(item.name)), false);
+  assert.match(result.problems[0]?.reason ?? "", /changing dose/);
+});
+
+test("a rate dose chooses no single dose", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/rate-dose.txt", "utf8"));
+  assert.equal(result.status, "CHECK");
+  if (result.status !== "CHECK") return;
+  assert.equal(result.plan.medicines.some((item) => /fentanyl/i.test(item.name)), false);
+  assert.match(result.problems[0]?.reason ?? "", /rate/);
+});
+
+test("a penicillin allergy leaves amoxicillin off the card", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/penicillin-family.txt", "utf8"));
+  assert.equal(result.status, "CHECK");
+  if (result.status !== "CHECK") return;
+  assert.equal(result.plan.medicines.some((item) => /amoxicillin/i.test(item.name)), false);
+  assert.deepEqual(result.plan.medicines.map((item) => item.name), ["Paracetamol"]);
+});
+
+test("a take-prefix line keeps the sheet name and dose", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/take-prefix.txt", "utf8"));
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.deepEqual(
+    result.plan.medicines.map((item) => `${item.name} ${item.dose.raw}`),
+    ["Lisinopril 10 mg", "Metformin 500 mg"],
+  );
+});
+
+test("a bottle route that disagrees with the sheet chooses no route", () => {
+  const sheet = parseSheet(readFileSync("fixtures/tuned/heart-night.txt", "utf8"));
+  if (sheet.status === "UNREADABLE") {
+    assert.fail("heart sheet should be readable");
+    return;
+  }
+  const verdicts = checkBag(sheet.plan, ["FUROSEMIDE 40 MG apply to the skin"]);
+  assert.equal(verdicts[0]?.kind, "ROUTE_MISMATCH");
+  assert.match(verdicts[0]?.sheetLine?.text ?? "", /by mouth/);
+});
+
+test("a bottle food instruction that disagrees with the sheet chooses none", () => {
+  const sheet = parseSheet(readFileSync("fixtures/tuned/heart-night.txt", "utf8"));
+  if (sheet.status === "UNREADABLE") return;
+  const verdicts = checkBag(sheet.plan, ["METFORMIN 500 MG empty stomach"]);
+  assert.equal(verdicts[0]?.kind, "FOOD_CONFLICT");
+});
+
+test("a capsule bottle does not match a tablet line", () => {
+  const sheet = parseSheet(readFileSync("fixtures/held-out/take-prefix.txt", "utf8"));
+  if (sheet.status === "UNREADABLE") {
+    assert.fail("take-prefix sheet should be readable");
+    return;
+  }
+  const verdicts = checkBag(sheet.plan, ["LISINOPRIL 10 MG capsules"]);
+  assert.equal(verdicts[0]?.kind, "FORM_MISMATCH");
+});
+
+test("a CHECK sheet is not marked safe to follow", () => {
+  const sheet = parseSheet(readFileSync("fixtures/held-out/range-dose.txt", "utf8"));
+  if (sheet.status === "UNREADABLE") return;
+  const verdicts = checkBag(sheet.plan, ["PARACETAMOL 500 MG"]);
+  assert.equal(summarizeBag(verdicts, { sheetStatus: sheet.status, proofOk: true }).safeToFollowSheet, false);
 });
 
 test("OCR unit repair does not change the dose number", () => {

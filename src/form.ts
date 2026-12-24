@@ -3,7 +3,7 @@ import { quotedTiming } from "./timing.ts";
 export type FormClass = "solid" | "liquid" | "inhaled";
 
 export function quotedForm(line: string): string | null {
-  const match = line.match(/\b(tablets?|capsules?|liquid|solution|suspension|syrup|inhalers?|puffs?)\b/i);
+  const match = line.match(/\b(tablets?|capsules?|liquid|solution|suspension|syrup|inhalers?|puffs?|patch(?:es)?)\b/i);
   return match ? match[0] : null;
 }
 
@@ -13,6 +13,7 @@ export function formClass(line: string): FormClass | null {
   if (/tablet|capsule/.test(form)) return "solid";
   if (/liquid|solution|suspension|syrup/.test(form)) return "liquid";
   if (/inhaler|puff/.test(form)) return "inhaled";
+  if (/patch/.test(form)) return "solid";
   if (/\binhaled\b/i.test(line)) return "inhaled";
   return null;
 }

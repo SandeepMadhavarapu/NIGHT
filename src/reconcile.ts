@@ -27,7 +27,7 @@ export function buildReconcileBoard(plan: Plan, verdicts: BagVerdict[]): Reconci
       );
       rows.push({
         medicineName: medicine.name,
-        sheetDose: medicine.dose.raw,
+        sheetDose: sheetDose(medicine),
         sheetLine: medicine.source.lineNumber,
         sheetText: medicine.source.text,
         bagText: null,
@@ -39,7 +39,7 @@ export function buildReconcileBoard(plan: Plan, verdicts: BagVerdict[]): Reconci
     for (const claim of claims) {
       rows.push({
         medicineName: medicine.name,
-        sheetDose: medicine.dose.raw,
+        sheetDose: sheetDose(medicine),
         sheetLine: medicine.source.lineNumber,
         sheetText: medicine.source.text,
         bagText: claim.bottleText || null,
@@ -58,7 +58,9 @@ export function buildReconcileBoard(plan: Plan, verdicts: BagVerdict[]): Reconci
       verdict.kind === "DUPLICATE" ||
       verdict.kind === "FORM_MISMATCH" ||
       verdict.kind === "SCHEDULE_CONFLICT" ||
-      verdict.kind === "CONCENTRATION_MISMATCH"
+      verdict.kind === "CONCENTRATION_MISMATCH" ||
+      verdict.kind === "ROUTE_MISMATCH" ||
+      verdict.kind === "FOOD_CONFLICT"
     ) {
       continue;
     }
@@ -76,6 +78,10 @@ export function buildReconcileBoard(plan: Plan, verdicts: BagVerdict[]): Reconci
   return rows;
 }
 
+function sheetDose(medicine: Plan["medicines"][number]): string {
+  return medicine.concentration ? `${medicine.dose.raw}/${medicine.concentration.raw}` : medicine.dose.raw;
+}
+
 export function conflictBoardRow(
   plan: Plan | null,
   conflict: { medicineName: string | null; bottleText: string; detail: string },
@@ -85,7 +91,7 @@ export function conflictBoardRow(
   );
   return {
     medicineName: medicine?.name ?? conflict.medicineName ?? "Label conflict",
-    sheetDose: medicine?.dose.raw ?? "No dose chosen",
+    sheetDose: medicine ? sheetDose(medicine) : "No dose chosen",
     sheetLine: medicine?.source.lineNumber ?? 0,
     sheetText: medicine?.source.text ?? "The barcode and the printed label disagree.",
     bagText: conflict.bottleText,

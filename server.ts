@@ -3,13 +3,12 @@ import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { checkBag, summarizeBag } from "./src/bag.ts";
 import { readBottlePhoto } from "./src/barcode.ts";
-import { buildNightCard } from "./src/card.ts";
 import { runEval } from "./src/eval/run.ts";
 import { readPhoto } from "./src/ocr.ts";
 import { readPdf } from "./src/pdf.ts";
+import { decideSheet, proveBag } from "./src/proof.ts";
 import { buildReceipt } from "./src/receipt.ts";
 import { buildReconcileBoard } from "./src/reconcile.ts";
-import { parseSheet } from "./src/sheet.ts";
 import { spokenCard } from "./src/spoken.ts";
 
 const root = process.cwd();
@@ -40,18 +39,23 @@ export function createApp(): Server {
     if (req.method === "POST" && url.pathname === "/api/sheet") {
       const body = await readBody(req);
       const text = String(body.text ?? "");
-      const result = parseSheet(text);
-      const card = buildNightCard(result);
-      json(res, { result, card, receipt: buildReceipt(result, card), spoken: spokenCard(card) });
+      const decided = decideSheet(text);
+      json(res, {
+        result: decided.result,
+        card: decided.card,
+        proof: decided.proof,
+        receipt: buildReceipt(decided.result, decided.card, [], null, decided.proof),
+        spoken: spokenCard(decided.card),
+      });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/bag") {
       const body = await readBody(req);
       const sheetText = String(body.sheet ?? "");
-      const sheet = parseSheet(sheetText);
-      if (sheet.status === "UNREADABLE") {
-        json(res, { error: sheet.reason, verdicts: [] }, 400);
+      const decided = decideSheet(sheetText);
+      if (decided.result.status === "UNREADABLE") {
+        json(res, { error: decided.result.reason, verdicts: [], proof: decided.proof }, 400);
         return;
       }
       const bottles = Array.isArray(body.bottles) ? body.bottles.map(String) : [];
@@ -59,14 +63,20 @@ export function createApp(): Server {
         json(res, { error: "The bag list is too large to check.", verdicts: [] }, 400);
         return;
       }
-      const verdicts = checkBag(sheet.plan, bottles);
-      const summary = summarizeBag(verdicts);
-      const card = buildNightCard(sheet);
+      const verdicts = checkBag(decided.result.plan, bottles);
+      const bagProof = proveBag(decided.result.plan, bottles, verdicts);
+      const proof = {
+        ...decided.proof,
+        ok: decided.proof.ok && bagProof.ok,
+        checks: [...decided.proof.checks, ...bagProof.checks],
+      };
+      const summary = summarizeBag(verdicts, { sheetStatus: decided.result.status, proofOk: proof.ok });
       json(res, {
         verdicts,
         summary,
-        board: buildReconcileBoard(sheet.plan, verdicts),
-        receipt: buildReceipt(sheet, card, verdicts, summary),
+        proof,
+        board: buildReconcileBoard(decided.result.plan, verdicts),
+        receipt: buildReceipt(decided.result, decided.card, verdicts, summary, proof),
       });
       return;
     }
@@ -123,7 +133,12 @@ export function createApp(): Server {
   }
 
   if (req.method === "GET" && url.pathname === "/api/health") {
-    json(res, { ok: true, inventedDose: false, rule: "The discharge sheet owns every dose." });
+    json(res, {
+      ok: true,
+      inventedDose: false,
+      rule: "The discharge sheet owns every dose.",
+      proof: "Every kept dose must appear on its sheet line.",
+    });
     return;
   }
 

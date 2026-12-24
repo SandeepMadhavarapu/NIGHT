@@ -144,6 +144,9 @@ document.querySelector("#load-bag-barcodes").addEventListener("click", async () 
 });
 
 document.querySelector("#load-label-conflict").addEventListener("click", loadLabelConflict);
+document.querySelector("#load-route-bag").addEventListener("click", () => loadClaimBag("/fixtures/tuned/heart-night.txt", "FUROSEMIDE 40 MG apply to the skin"));
+document.querySelector("#load-food-bag").addEventListener("click", () => loadClaimBag("/fixtures/tuned/heart-night.txt", "METFORMIN 500 MG empty stomach"));
+document.querySelector("#load-capsule-bag").addEventListener("click", () => loadClaimBag("/fixtures/held-out/take-prefix.txt", "LISINOPRIL 10 MG capsules"));
 
 document.querySelector("#check-bag").addEventListener("click", checkBag);
 document.querySelector("#run-eval").addEventListener("click", runEval);
@@ -332,12 +335,13 @@ async function buildCard() {
   currentCard = data.card;
   currentSpoken = data.spoken || spokenFromCard(data.card);
   currentResult = data.result;
+  const proofNote = data.proof?.ok ? " Proof: every kept dose is on the sheet." : " Proof failed. No dose was kept.";
   sheetStatus.textContent =
     status === "READY"
-      ? "Night card built from the sheet."
+      ? `Night card built from the sheet.${proofNote}`
       : status === "CHECK"
-        ? "Night card built. One or more lines need a person to check them."
-        : data.result.reason;
+        ? `Night card built. One or more lines need a person to check them.${proofNote}`
+        : `${data.result.reason}${proofNote}`;
   sheetStatus.className = `status ${status}`;
   card.innerHTML = data.card
     .map((item) => {
@@ -421,6 +425,15 @@ async function loadLabelConflict() {
   await checkBag();
 }
 
+async function loadClaimBag(sheetPath, bottleLine) {
+  pendingConflicts = [];
+  const response = await fetch(sheetPath);
+  sheetText.value = await response.text();
+  await buildCard();
+  bottleText.value = bottleLine;
+  await checkBag();
+}
+
 async function checkBag() {
   const sheet = currentSheet || sheetText.value;
   if (!sheet.trim()) {
@@ -481,6 +494,8 @@ function renderSummary(summary, conflictCount = 0) {
     ["Concentration mismatch", summary.concentrationMismatch ?? 0],
     ["Form mismatch", summary.formMismatch ?? 0],
     ["Schedule conflict", summary.scheduleConflict ?? 0],
+    ["Route mismatch", summary.routeMismatch ?? 0],
+    ["Food conflict", summary.foodConflict ?? 0],
     ["Stopped on sheet", summary.stopped],
     ["Allergy conflict", summary.allergy],
     ["Expired", summary.expired],
@@ -523,6 +538,7 @@ async function runEval() {
     ["Call-if counts", `${report.callIfExact} of ${report.sheets}`],
     ["Missed-dose presence", `${report.missedDoseExact} of ${report.sheets}`],
     ["Bag verdicts", `${report.bagVerdictsCorrect} of ${report.bagVerdicts}`],
+    ["Sheet proofs", `${report.proofsOk} of ${report.sheets}`],
   ];
   evalGrid.innerHTML = tiles
     .map(([label, value]) => `<article class="eval-tile"><span>${label}</span><strong>${value}</strong></article>`)

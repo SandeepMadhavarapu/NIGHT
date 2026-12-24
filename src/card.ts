@@ -65,7 +65,11 @@ export function buildNightCard(result: SheetResult): NightCardItem[] {
       body: medicine.source.text,
       citation: medicine.source,
       timing: medicine.timing,
-      doseLabel: medicine.source.text.includes(String(medicine.dose.value)) ? medicine.dose.raw : null,
+      doseLabel: medicine.source.text.includes(String(medicine.dose.value))
+        ? medicine.concentration
+          ? `${medicine.dose.raw}/${medicine.concentration.raw}`
+          : medicine.dose.raw
+        : null,
     });
   }
 
@@ -151,6 +155,9 @@ export function cardQuotesOnlySheet(result: SheetResult, card: NightCardItem[]):
       return false;
     }
     if (item.doseLabel && item.citation && !item.citation.text.includes(item.doseLabel.split(" ")[0])) {
+      return false;
+    }
+    if (item.doseLabel?.includes("/") && item.citation && !item.citation.text.replace(/\s+/g, "").includes(item.doseLabel.replace(/\s+/g, ""))) {
       return false;
     }
     if (!item.citation) {

@@ -10,12 +10,16 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 
 - A medicine line is kept only when it has a name, one dose number, and a unit.
 - A dose range, two doses on one line, or two conflicting doses for the same medicine are refused. No dose is chosen.
-- A medicine that matches a stop line or an allergy line on the same sheet is left off the card.
+- A medicine that matches a stop line, a hold line, or an allergy line on the same sheet is left off the card.
+- A penicillin allergy also withholds amoxicillin and the other names in that family. Cephalexin is not treated as penicillin.
+- A taper line or a rate such as mcg/hr chooses no dose.
+- After the card is built, a proof checks that each kept name and dose number appear on the cited sheet line. If the proof fails, the card is refused.
 - The night card copies the sheet line. It does not rewrite the dose.
 - A line such as "Lisinopril as directed" is left off the card. No dose is guessed.
 - A blurred or empty page is refused. The card is not built.
-- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
-- A matching milligram number is not a match when concentration, form, or schedule disagrees with the sheet.
+- A bottle is a claim. The verdict is MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, ROUTE MISMATCH, FOOD CONFLICT, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- A matching milligram number is not a match when concentration, form, route, food, or schedule disagrees with the sheet.
+- A sheet that still has a line to check is not marked safe to follow.
 - Missed-dose advice appears only when the sheet has that line.
 - Timing chips copy phrases already on the sheet line, such as "once daily in the morning". They do not invent a clock time.
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
@@ -35,7 +39,7 @@ OCR, PDF text, barcodes, and the camera may read. Code decides. The model is not
 
 Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-out` and were not used to write the parser.
 
-`npm run eval` scores status, exact medicines, call-if counts, missed-dose presence, card citations, and bag verdicts. Invented medicines and invented doses must be 0.
+`npm run eval` scores status, exact medicines, call-if counts, missed-dose presence, card citations, sheet proofs, and bag verdicts. Invented medicines and invented doses must be 0.
 
 ## How to use it
 

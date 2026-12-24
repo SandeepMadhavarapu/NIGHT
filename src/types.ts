@@ -70,7 +70,9 @@ export type BagVerdictKind =
   | "LABEL_CONFLICT"
   | "FORM_MISMATCH"
   | "SCHEDULE_CONFLICT"
-  | "CONCENTRATION_MISMATCH";
+  | "CONCENTRATION_MISMATCH"
+  | "ROUTE_MISMATCH"
+  | "FOOD_CONFLICT";
 
 export type BagVerdict = {
   kind: BagVerdictKind;
@@ -116,5 +118,7 @@ export type BagSummary = {
   formMismatch: number;
   scheduleConflict: number;
   concentrationMismatch: number;
+  routeMismatch: number;
+  foodConflict: number;
   safeToFollowSheet: boolean;
 };

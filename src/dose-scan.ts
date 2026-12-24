@@ -2,7 +2,7 @@ import { parseDose } from "./normalize.ts";
 import type { Dose } from "./types.ts";
 
 const UNIT =
-  "mg|mcg|ug|g|ml|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?";
+  "mg|mcg|ug|g|ml|iu|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?";
 
 const DOSE_TOKEN = new RegExp(
   String.raw`(\d+(?:\.\d+)?)\s*(${UNIT})\b(?:\s*\/\s*(\d+(?:\.\d+)?)\s*(ml|millilit(?:er|re)s?))?`,
@@ -19,8 +19,20 @@ export type DoseHit = {
   concentration: { perValue: number; perUnit: "ml"; raw: string } | null;
 };
 
+const RATE = /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ug|g|iu|milligrams?|micrograms?|grams?|units?)\s*(?:\/\s*(?:hr|hour|h)\b|per hour\b)/i;
+
+const TAPER = /\b(taper(?:ing)?|reduce to|increase to|followed by)\b/i;
+
 export function hasDoseRange(line: string): boolean {
   return RANGE.test(line);
+}
+
+export function hasRateDose(line: string): boolean {
+  return RATE.test(line);
+}
+
+export function hasTaper(line: string): boolean {
+  return TAPER.test(line);
 }
 
 export function findDoseHits(line: string): DoseHit[] {

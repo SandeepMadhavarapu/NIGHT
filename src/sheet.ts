@@ -1,6 +1,7 @@
+import { allergyLineMatches } from "./allergy-family.ts";
 import { lineMentionsName, namesMatch } from "./aliases.ts";
 import { parseSheetDate } from "./dates.ts";
-import { distinctDoseKeys, findDoseHits, hasDoseRange } from "./dose-scan.ts";
+import { distinctDoseKeys, findDoseHits, hasDoseRange, hasRateDose, hasTaper } from "./dose-scan.ts";
 import { quotedForm } from "./form.ts";
 import { collapseSpace, normalizeName, splitLines } from "./normalize.ts";
 import { quotedTiming } from "./timing.ts";
@@ -38,11 +39,16 @@ const MISSED_HEADINGS = ["missed dose", "if you miss a dose", "if a dose is miss
 
 const PHONE_HEADINGS = ["questions", "clinic phone", "contact"];
 
-const MEDICINE_LINE =
-  /^(?:\d+[\).\:-]\s*)?([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+(\d+(?:\.\d+)?)\s*(mg|mcg|ug|g|ml|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?)\b(.*)$/i;
+const DOSE_AT =
+  /(\d+(?:\.\d+)?)\s*(mg|mcg|ug|g|ml|iu|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?)\b/i;
 
 const MEDICINE_HINT =
-  /\b(mg|mcg|ml|tablet|capsule|daily|twice|dose|take|mouth)\b/i;
+  /\b(mg|mcg|ml|iu|tablet|capsule|daily|twice|dose|take|mouth|hold|taper)\b/i;
+
+const HOLD_LINE =
+  /^(?:please\s+)?(?:hold|withhold|stop(?:\s+taking)?|do not take|don't take|discontinue)\b/i;
+
+const HOLD_SKIP = /\b(two doses|the next dose|double|missed dose)\b/i;
 
 type Section = "none" | "medicines" | "stop" | "allergy" | "call" | "follow" | "missed" | "phone" | "other";
 
@@ -88,6 +94,11 @@ export function parseSheet(text: string): SheetResult {
       return;
     }
 
+    if (isHoldInstruction(textLine, section)) {
+      plan.stopped.push({ text: stripBullet(textLine), lineNumber });
+      return;
+    }
+
     if (section === "medicines" || (!sawMedicineHeading && section === "none" && looksLikeMedicine(textLine))) {
       const parsed = parseMedicineLine(textLine, lineNumber);
       if (parsed && "reason" in parsed) {
@@ -97,20 +108,18 @@ export function parseSheet(text: string): SheetResult {
       if (parsed) {
         const earlier = plan.medicines.find((item) => namesMatch(item.name, parsed.name));
         if (earlier) {
-          const sameDose =
-            earlier.dose.raw === parsed.dose.raw &&
-            (earlier.concentration?.raw ?? "") === (parsed.concentration?.raw ?? "");
-          if (!sameDose) {
+          const sameClaim = sameMedicineClaim(earlier, parsed);
+          if (!sameClaim) {
             plan.medicines = plan.medicines.filter((item) => item !== earlier);
             problems.push({
               lineNumber: earlier.source.lineNumber,
               text: earlier.source.text,
-              reason: "This medicine is listed with two different doses. Neither dose was kept.",
+              reason: "This medicine is listed with two different doses or directions. Neither line was kept.",
             });
             problems.push({
               lineNumber,
               text: textLine,
-              reason: "This medicine is listed with two different doses. Neither dose was kept.",
+              reason: "This medicine is listed with two different doses or directions. Neither line was kept.",
             });
             return;
           }
@@ -202,21 +211,19 @@ function looksLikeMedicine(line: string): boolean {
 }
 
 function parseMedicineLine(line: string, lineNumber: number): Medicine | { reason: string } | null {
-  if (hasDoseRange(line) || distinctDoseKeys(line).length > 1) {
+  if (hasDoseRange(line) || distinctDoseKeys(line).length > 1 || hasRateDose(line) || hasTaper(line)) {
     return { reason: refusalReason(line) };
   }
-  const match = line.match(MEDICINE_LINE);
-  if (!match) return null;
-  const name = collapseSpace(match[1]);
-  if (isBannedName(name)) return null;
   const hit = findDoseHits(line)[0];
-  if (!hit) return null;
+  const name = nameBeforeDose(line);
+  if (!hit || !name) return null;
+  if (isBannedName(name)) return null;
   return {
     name,
     dose: hit.dose,
     concentration: hit.concentration,
     form: quotedForm(line),
-    directions: collapseSpace(match[4] ?? ""),
+    directions: directionsAfterDose(line),
     timing: quotedTiming(line),
     source: { text: line, lineNumber },
   };
@@ -226,10 +233,58 @@ function refusalReason(line: string): string {
   if (hasDoseRange(line)) {
     return "This line gives a dose range. No single dose was chosen.";
   }
+  if (hasRateDose(line)) {
+    return "This line gives a rate, not a single dose. No dose was chosen.";
+  }
+  if (hasTaper(line)) {
+    return "This line describes a changing dose. No single dose was chosen.";
+  }
   if (distinctDoseKeys(line).length > 1) {
     return "This line names more than one dose. No dose was chosen.";
   }
   return "This line looks like a medicine, but the name, dose, or unit is incomplete. No dose was guessed.";
+}
+
+function nameBeforeDose(line: string): string | null {
+  const match = line.match(DOSE_AT);
+  if (!match || match.index === undefined) return null;
+  let prefix = line.slice(0, match.index).trim();
+  prefix = prefix.replace(/^\d+[\).\:-]\s*/, "");
+  prefix = prefix.replace(/^(?:please\s+)?(?:take|continue|start|give|use)\s+/i, "");
+  prefix = prefix.replace(/\b(?:tablets?|capsules?|liquid|solution|suspension|syrup|inhalers?|puffs?|patch(?:es)?)\b/gi, " ");
+  prefix = prefix.replace(/\bof\b/gi, " ");
+  const words = collapseSpace(prefix)
+    .split(" ")
+    .filter((word) => /^[A-Za-z][A-Za-z0-9-]*$/.test(word));
+  if (words.length === 0) return null;
+  const nameWords = words.slice(-4);
+  while (nameWords.length > 1 && isBannedName(nameWords[0] ?? "")) nameWords.shift();
+  const name = nameWords.join(" ");
+  if (!name || isBannedName(name) || (nameWords[0]?.length ?? 0) < 3) return null;
+  return name;
+}
+
+function directionsAfterDose(line: string): string {
+  const match = line.match(DOSE_AT);
+  if (!match || match.index === undefined) return "";
+  return collapseSpace(line.slice(match.index + match[0].length).replace(/^\/\s*\d+(?:\.\d+)?\s*(?:ml|millilit(?:er|re)s?)/i, ""));
+}
+
+function sameMedicineClaim(left: Medicine, right: Medicine): boolean {
+  return (
+    left.dose.raw === right.dose.raw &&
+    (left.concentration?.raw ?? "") === (right.concentration?.raw ?? "") &&
+    (left.form ?? "") === (right.form ?? "") &&
+    (left.timing ?? "") === (right.timing ?? "")
+  );
+}
+
+function isHoldInstruction(line: string, section: Section): boolean {
+  if (section === "missed" || section === "call" || section === "follow" || section === "phone") return false;
+  if (section === "stop") return false;
+  const text = line.replace(/^\d+[\).\:-]\s*/, "");
+  if (!HOLD_LINE.test(text) || HOLD_SKIP.test(text)) return false;
+  return /[A-Za-z]{3,}/.test(text);
 }
 
 function withholdConflictedMedicines(plan: Plan, problems: SheetProblem[]): void {
@@ -280,11 +335,10 @@ export function stoppedLineFor(plan: Plan, name: string): CitedLine | undefined 
 }
 
 export function allergyLineFor(plan: Plan, name: string): CitedLine | undefined {
-  const key = normalizeName(name);
-  if (!key) return undefined;
+  if (!normalizeName(name)) return undefined;
   return plan.allergies.find((line) => {
     const lineKey = normalizeName(line.text);
     if (!lineKey || /^(nkda|nka|none|no known|no allergies)\b/.test(lineKey)) return false;
-    return lineMentionsName(line.text, name) || lineKey.includes(key) || key.includes(lineKey);
+    return allergyLineMatches(line.text, name);
   });
 }

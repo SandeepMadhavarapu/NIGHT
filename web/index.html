@@ -87,6 +87,11 @@
                 <button type="button" data-sample="/fixtures/held-out/take-and-stop.txt">Listed to take and stop</button>
                 <button type="button" data-sample="/fixtures/held-out/allergy-and-take.txt">Allergy and take</button>
                 <button type="button" data-sample="/fixtures/held-out/concentration-night.txt">Liquid concentration</button>
+                <button type="button" data-sample="/fixtures/held-out/hold-and-take.txt">Hold line</button>
+                <button type="button" data-sample="/fixtures/held-out/taper-dose.txt">Taper dose</button>
+                <button type="button" data-sample="/fixtures/held-out/rate-dose.txt">Rate dose</button>
+                <button type="button" data-sample="/fixtures/held-out/penicillin-family.txt">Penicillin family allergy</button>
+                <button type="button" data-sample="/fixtures/held-out/take-prefix.txt">Take-prefix lines</button>
                 <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
                 <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
               </div>
@@ -98,7 +103,9 @@
               <li>Invent a medicine that is not on the sheet</li>
               <li>Guess a dose from “as directed”</li>
               <li>Pick one dose from a range or from two doses on one line</li>
-              <li>Keep a dose when the sheet also says stop or allergy</li>
+              <li>Keep a dose when the sheet also says stop, hold, or allergy</li>
+              <li>Pick a dose from a taper or a rate such as mcg/hr</li>
+              <li>Treat a matching milligram number as enough when route, form, or food disagrees</li>
               <li>Rewrite 40 mg as any other number</li>
               <li>Fill a silent missed-dose section</li>
               <li>Treat a bottle as the plan</li>
@@ -183,6 +190,9 @@
                 <button type="button" id="load-bag-photos">Bottle photos</button>
                 <button type="button" id="load-bag-barcodes">Bottle barcodes</button>
                 <button type="button" id="load-label-conflict">Barcode that disagrees with the label</button>
+                <button type="button" id="load-route-bag">Route mismatch bag</button>
+                <button type="button" id="load-food-bag">Food conflict bag</button>
+                <button type="button" id="load-capsule-bag">Capsule against a tablet line</button>
               </div>
             </details>
           </div>

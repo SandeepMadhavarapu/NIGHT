@@ -16,6 +16,7 @@ const UNIT_MAP: Record<string, DoseUnit> = {
   millilitres: "ml",
   unit: "unit",
   units: "unit",
+  iu: "unit",
 };
 
 type DoseUnit = "mg" | "mcg" | "g" | "ml" | "unit";
