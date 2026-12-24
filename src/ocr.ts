@@ -1,6 +1,7 @@
 import { createWorker, type Worker } from "tesseract.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { repairOcrText } from "./ocr-clean.ts";
 
 const tessdata = join(dirname(fileURLToPath(import.meta.url)), "..", "tessdata");
 
@@ -24,7 +25,7 @@ export async function readPhoto(image: Buffer): Promise<{ text: string; confiden
   const worker = await getWorker();
   const { data } = await worker.recognize(image);
   return {
-    text: photoTextForParser(data.text),
+    text: photoTextForParser(repairOcrText(data.text)),
     confidence: data.confidence,
   };
 }

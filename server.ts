@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
-import { checkBag } from "./src/bag.ts";
+import { checkBag, summarizeBag } from "./src/bag.ts";
 import { buildNightCard } from "./src/card.ts";
 import { runEval } from "./src/eval/run.ts";
 import { readPhoto } from "./src/ocr.ts";
@@ -47,7 +47,8 @@ export function createApp(): Server {
         return;
       }
       const bottles = Array.isArray(body.bottles) ? body.bottles.map(String) : [];
-      json(res, { verdicts: checkBag(sheet.plan, bottles) });
+      const verdicts = checkBag(sheet.plan, bottles);
+      json(res, { verdicts, summary: summarizeBag(verdicts) });
       return;
     }
 

@@ -124,6 +124,29 @@ Furosemide 80 mg once daily
   assert.equal(result.plan.medicines[0].dose.raw, "40 mg");
 });
 
+test("timing chips quote words that are already on the sheet line", () => {
+  const result = parseSheet(heart);
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.equal(result.plan.medicines[0].timing, "once daily in the morning");
+  assert.equal(result.plan.medicines[2].timing, "twice daily with meals");
+  const card = buildNightCard(result);
+  assert.equal(cardQuotesOnlySheet(result, card), true);
+});
+
+test("held-out allergy sheet quotes the allergy line and invents no penicillin dose", () => {
+  const result = parseSheet(readFileSync("fixtures/held-out/allergy-night.txt", "utf8"));
+  assert.equal(result.status, "READY");
+  if (result.status !== "READY") return;
+  assert.deepEqual(
+    result.plan.allergies.map((line) => line.text),
+    ["Penicillin"],
+  );
+  assert.equal(result.plan.medicines.some((item) => /penicillin/i.test(item.name)), false);
+  const card = buildNightCard(result);
+  assert.equal(card.some((item) => item.kind === "allergy" && item.body === "Penicillin"), true);
+});
+
 test("a dose with no unit is left off the card", () => {
   const result = parseSheet(`MEDICINES
 Furosemide 40 once daily

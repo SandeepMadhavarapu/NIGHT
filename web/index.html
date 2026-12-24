@@ -4,75 +4,142 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>First Night</title>
+    <meta name="description" content="Quote the discharge sheet. Check the medicine bag. Invent no dose." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <header class="top">
-      <p class="eyebrow">Sample sheets only. Not for real patient care.</p>
-      <h1>First Night</h1>
-      <p class="lede">
-        Photograph or paste the discharge sheet. The sheet owns every dose.
-        Then check the medicine bag against that sheet.
-      </p>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="hero">
+      <img class="hero-photo" src="/art/hero.jpg" alt="Night table with a blank discharge sheet, medicine bottles, and a glass of water" />
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">Sample sheets only · Not for real patient care</p>
+        <p class="brand-kicker">The first night home</p>
+        <h1>First Night</h1>
+        <p class="lede">
+          Photograph the discharge sheet. The sheet owns every dose.
+          Then check the medicine bag against that sheet. Nothing is guessed.
+        </p>
+        <div class="hero-actions">
+          <button type="button" id="guided-demo" class="primary">Run the guided demo</button>
+          <button type="button" data-sample="/fixtures/tuned/heart-night.txt" class="ghost">Open the heart sample</button>
+        </div>
+      </div>
     </header>
 
-    <nav class="tabs" aria-label="First Night sections">
-      <button type="button" data-tab="sheet" class="tab active">Sheet</button>
-      <button type="button" data-tab="bag" class="tab">Bag</button>
-      <button type="button" data-tab="eval" class="tab">Eval</button>
+    <nav class="rail" aria-label="Tonight's steps">
+      <button type="button" data-tab="sheet" class="rail-step active"><span>01</span> Read the sheet</button>
+      <button type="button" data-tab="night-card" class="rail-step"><span>02</span> Night card</button>
+      <button type="button" data-tab="bag" class="rail-step"><span>03</span> Check the bag</button>
+      <button type="button" data-tab="eval" class="rail-step"><span>04</span> Held-out eval</button>
     </nav>
 
     <main>
-      <section id="sheet" class="panel">
-        <div class="samples">
+      <section id="sheet" class="stage">
+        <div class="stage-copy">
+          <h2>The sheet is the plan</h2>
+          <p>Use a sample, paste text, or photograph a page. A line without a name, a dose number, and a unit stays off the card.</p>
+        </div>
+        <div class="sample-row" role="group" aria-label="Sample sheets">
           <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart sample</button>
           <button type="button" data-photo="/fixtures/photos/heart-sheet.png">Heart sample photo</button>
-          <button type="button" data-sample="/fixtures/held-out/copd-night.txt">Held-out COPD sample</button>
+          <button type="button" data-sample="/fixtures/held-out/copd-night.txt">Held-out COPD</button>
+          <button type="button" data-sample="/fixtures/held-out/allergy-night.txt">Allergy sample</button>
           <button type="button" data-sample="/fixtures/held-out/incomplete-dose.txt">Incomplete dose</button>
           <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
           <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
         </div>
-        <label class="field">
-          Discharge sheet photo
-          <input id="sheet-photo" type="file" accept="image/*" />
-        </label>
-        <label class="field">
-          Discharge sheet text
-          <textarea id="sheet-text" rows="14" spellcheck="false"></textarea>
-        </label>
-        <div class="actions">
-          <button type="button" id="build-card" class="primary">Build night card</button>
-          <button type="button" id="print-card">Print fridge card</button>
+        <div class="split">
+          <div class="paper-panel">
+            <label class="drop" id="sheet-drop">
+              <input id="sheet-photo" type="file" accept="image/*" />
+              <img id="sheet-preview" alt="" hidden />
+              <span class="drop-title">Drop or choose a sheet photo</span>
+              <span class="drop-note">OCR reads the page. Code decides what the card may quote.</span>
+            </label>
+            <label class="field">
+              Discharge sheet text
+              <textarea id="sheet-text" rows="16" spellcheck="false" placeholder="Paste the discharge sheet here."></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" id="build-card" class="primary">Build night card</button>
+            </div>
+            <p id="ocr-meta" class="meta" hidden></p>
+          </div>
+          <aside class="rule-panel">
+            <h3>What the code will not do</h3>
+            <ul>
+              <li>Invent a medicine that is not on the sheet</li>
+              <li>Guess a dose from “as directed”</li>
+              <li>Rewrite 40 mg as any other number</li>
+              <li>Fill a silent missed-dose section</li>
+              <li>Treat a bottle as the plan</li>
+            </ul>
+          </aside>
         </div>
-        <p id="sheet-status" class="status" role="status"></p>
-        <ol id="card" class="card"></ol>
       </section>
 
-      <section id="bag" class="panel hidden">
-        <p>Build a night card first. Then paste one bottle label per line, or read a bottle photo.</p>
-        <div class="samples">
+      <section id="night-card" class="stage hidden">
+        <div class="stage-copy">
+          <h2>Tonight’s fridge card</h2>
+          <p id="sheet-status" class="status" role="status">Build a card from the sheet first.</p>
+        </div>
+        <div class="card-layout">
+          <figure class="fridge-frame">
+            <img src="/art/fridge.jpg" alt="A blank card held on a refrigerator door by a round magnet" />
+            <figcaption>Print the card. Keep the sheet as the source.</figcaption>
+          </figure>
+          <article class="fridge-card" id="fridge-card">
+            <header class="fridge-head">
+              <p>First Night</p>
+              <strong>Quoted from the discharge sheet</strong>
+            </header>
+            <div class="actions">
+              <button type="button" id="print-card" class="primary">Print fridge card</button>
+              <button type="button" data-tab="bag">Check the bag</button>
+            </div>
+            <ol id="card" class="card"></ol>
+          </article>
+        </div>
+      </section>
+
+      <section id="bag" class="stage hidden">
+        <div class="stage-copy">
+          <h2>The bag is a claim</h2>
+          <p>Each bottle is compared with the sheet. A stopped medicine, a wrong dose, or an allergy match is named. Nothing is added.</p>
+        </div>
+        <div class="sample-row">
           <button type="button" id="load-wrong-bag">Load the sample bag with a wrong dose</button>
           <button type="button" id="load-bag-photos">Read the sample bottle photos</button>
         </div>
-        <label class="field">
-          Bottle photo
-          <input id="bottle-photo" type="file" accept="image/*" />
-        </label>
-        <label class="field">
-          Bottle labels
-          <textarea id="bottle-text" rows="8" spellcheck="false"></textarea>
-        </label>
-        <div class="actions">
-          <button type="button" id="check-bag" class="primary">Check the bag</button>
+        <div class="split">
+          <div class="paper-panel">
+            <label class="drop" id="bottle-drop">
+              <input id="bottle-photo" type="file" accept="image/*" />
+              <span class="drop-title">Drop or choose a bottle photo</span>
+              <span class="drop-note">One photo adds one bottle line.</span>
+            </label>
+            <label class="field">
+              Bottle labels
+              <textarea id="bottle-text" rows="8" spellcheck="false" placeholder="One bottle label per line."></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" id="check-bag" class="primary">Check the bag</button>
+            </div>
+          </div>
+          <aside class="summary-panel" id="bag-summary" hidden></aside>
         </div>
         <ul id="verdicts" class="verdicts"></ul>
       </section>
 
-      <section id="eval" class="panel hidden">
-        <p>Held-out sheets were not used to write the parser. Invented medicines and invented doses must stay at zero.</p>
+      <section id="eval" class="stage hidden">
+        <div class="stage-copy">
+          <h2>Held-out score</h2>
+          <p>These sheets were not used to write the parser. Invented medicines and invented doses must stay at zero.</p>
+        </div>
         <button type="button" id="run-eval" class="primary">Run eval</button>
-        <dl id="eval-grid" class="eval-grid"></dl>
+        <div id="eval-grid" class="eval-grid"></div>
         <ul id="eval-failures"></ul>
       </section>
     </main>

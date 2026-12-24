@@ -20,7 +20,7 @@ Open http://127.0.0.1:4177
 ## What to try
 
 1. Heart sample, or Heart sample photo. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-2. Bag tab. Load the sample bag, or read the sample bottle photos. Furosemide 20 mg is a different dose. Ibuprofen is not on the sheet.
+2. Bag tab. Load the sample bag, or read the sample bottle photos. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop.
 3. Incomplete dose. Lisinopril as directed is left off the card.
 4. Unreadable page. The card is not built.
 5. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
@@ -29,7 +29,7 @@ Open http://127.0.0.1:4177
 
 - A medicine line is kept only when it has a name, a dose number, and a unit.
 - The night card quotes the sheet line. It does not rewrite the dose.
-- Bag verdicts are MATCH, DIFFERENT DOSE, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
+- Bag verdicts are MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
 - Missed-dose advice appears only when the sheet has that line.
 
 ## Eval

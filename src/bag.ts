@@ -1,7 +1,7 @@
 import { parseBottle } from "./bottle.ts";
 import { dosesEqual, normalizeName } from "./normalize.ts";
-import { medicineOnSheet } from "./sheet.ts";
-import type { BagVerdict, Plan } from "./types.ts";
+import { allergyLineFor, medicineOnSheet, stoppedLineFor } from "./sheet.ts";
+import type { BagSummary, BagVerdict, Plan } from "./types.ts";
 
 export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   const verdicts: BagVerdict[] = [];
@@ -20,6 +20,30 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
+    const allergy = allergyLineFor(plan, parsed.name);
+    if (allergy) {
+      verdicts.push({
+        kind: "ALLERGY_CONFLICT",
+        bottleText,
+        medicineName: parsed.name,
+        sheetLine: allergy,
+        detail: `${parsed.name} matches an allergy line on the sheet. Do not treat this bottle as a planned medicine.`,
+      });
+      continue;
+    }
+
+    const stopped = stoppedLineFor(plan, parsed.name);
+    if (stopped) {
+      verdicts.push({
+        kind: "STOPPED",
+        bottleText,
+        medicineName: parsed.name,
+        sheetLine: stopped,
+        detail: `${parsed.name} is listed under stop on the discharge sheet.`,
+      });
+      continue;
+    }
+
     const medicine = medicineOnSheet(plan, parsed.name);
     if (!medicine) {
       verdicts.push({
@@ -32,7 +56,18 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
-    seen.add(normalizeName(medicine.name));
+    const key = normalizeName(medicine.name);
+    if (seen.has(key)) {
+      verdicts.push({
+        kind: "DUPLICATE",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `${medicine.name} already appeared in this bag check. The sheet line is shown again. No extra dose was added.`,
+      });
+      continue;
+    }
+    seen.add(key);
 
     if (!parsed.dose) {
       verdicts.push({
@@ -78,4 +113,31 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   }
 
   return verdicts;
+}
+
+export function summarizeBag(verdicts: BagVerdict[]): BagSummary {
+  const count = (kind: BagVerdict["kind"]) => verdicts.filter((item) => item.kind === kind).length;
+  const summary: BagSummary = {
+    match: count("MATCH"),
+    differentDose: count("DIFFERENT_DOSE"),
+    notOnSheet: count("NOT_ON_SHEET"),
+    missing: count("MISSING_FROM_BAG"),
+    stopped: count("STOPPED"),
+    allergy: count("ALLERGY_CONFLICT"),
+    duplicate: count("DUPLICATE"),
+    unreadable: count("UNREADABLE"),
+    doseUnreadable: count("DOSE_UNREADABLE"),
+    safeToFollowSheet: false,
+  };
+  summary.safeToFollowSheet =
+    summary.differentDose === 0 &&
+    summary.notOnSheet === 0 &&
+    summary.missing === 0 &&
+    summary.stopped === 0 &&
+    summary.allergy === 0 &&
+    summary.duplicate === 0 &&
+    summary.unreadable === 0 &&
+    summary.doseUnreadable === 0 &&
+    summary.match > 0;
+  return summary;
 }

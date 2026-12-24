@@ -105,6 +105,18 @@ export const sheetCases: SheetCase[] = [
     callIfCount: 2,
     hasMissedDose: true,
   },
+  {
+    id: "allergy-night",
+    split: "held-out",
+    file: "fixtures/held-out/allergy-night.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Cephalexin", dose: "500 mg" },
+      { name: "Paracetamol", dose: "500 mg" },
+    ],
+    callIfCount: 2,
+    hasMissedDose: true,
+  },
 ];
 
 export const bagCases: BagCase[] = [
@@ -122,7 +134,7 @@ export const bagCases: BagCase[] = [
       "DIFFERENT_DOSE",
       "MATCH",
       "MATCH",
-      "NOT_ON_SHEET",
+      "STOPPED",
       "UNREADABLE",
     ],
   },

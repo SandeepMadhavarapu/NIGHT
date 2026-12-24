@@ -13,12 +13,14 @@ export type Medicine = {
   name: string;
   dose: Dose;
   directions: string;
+  timing: string | null;
   source: CitedLine;
 };
 
 export type Plan = {
   medicines: Medicine[];
   stopped: CitedLine[];
+  allergies: CitedLine[];
   callIf: CitedLine[];
   followUp: CitedLine | null;
   missedDose: CitedLine | null;
@@ -48,7 +50,10 @@ export type BagVerdictKind =
   | "NOT_ON_SHEET"
   | "MISSING_FROM_BAG"
   | "UNREADABLE"
-  | "DOSE_UNREADABLE";
+  | "DOSE_UNREADABLE"
+  | "STOPPED"
+  | "ALLERGY_CONFLICT"
+  | "DUPLICATE";
 
 export type BagVerdict = {
   kind: BagVerdictKind;
@@ -58,8 +63,36 @@ export type BagVerdict = {
   detail: string;
 };
 
+export type NightCardKind =
+  | "medicine"
+  | "stop"
+  | "allergy"
+  | "call"
+  | "follow"
+  | "missed"
+  | "phone"
+  | "check"
+  | "refuse"
+  | "silent";
+
 export type NightCardItem = {
+  kind: NightCardKind;
   heading: string;
   body: string;
   citation: CitedLine | null;
+  timing: string | null;
+  doseLabel: string | null;
+};
+
+export type BagSummary = {
+  match: number;
+  differentDose: number;
+  notOnSheet: number;
+  missing: number;
+  stopped: number;
+  allergy: number;
+  duplicate: number;
+  unreadable: number;
+  doseUnreadable: number;
+  safeToFollowSheet: boolean;
 };

@@ -1,4 +1,5 @@
 import { collapseSpace, normalizeName, parseDose, splitLines } from "./normalize.ts";
+import { quotedTiming } from "./timing.ts";
 import type { CitedLine, Medicine, Plan, SheetProblem, SheetResult } from "./types.ts";
 
 const MEDICINE_HEADINGS = [
@@ -8,9 +9,13 @@ const MEDICINE_HEADINGS = [
   "medication list",
   "medicines to take",
   "new medicines",
+  "discharge medicines",
+  "home medicines",
 ];
 
 const STOP_HEADINGS = ["stop", "stop taking", "stopped medicines", "discontinued", "do not take"];
+
+const ALLERGY_HEADINGS = ["allergies", "allergy", "known allergies", "drug allergies"];
 
 const CALL_HEADINGS = [
   "call the clinic if",
@@ -20,6 +25,7 @@ const CALL_HEADINGS = [
   "get help if",
   "go to the emergency department if",
   "warning signs",
+  "return precautions",
 ];
 
 const FOLLOW_HEADINGS = ["follow-up", "follow up", "followup", "next appointment"];
@@ -34,7 +40,7 @@ const MEDICINE_LINE =
 const MEDICINE_HINT =
   /\b(mg|mcg|ml|tablet|capsule|daily|twice|dose|take|mouth)\b/i;
 
-type Section = "none" | "medicines" | "stop" | "call" | "follow" | "missed" | "phone" | "other";
+type Section = "none" | "medicines" | "stop" | "allergy" | "call" | "follow" | "missed" | "phone" | "other";
 
 export function parseSheet(text: string): SheetResult {
   const lines = splitLines(text);
@@ -55,6 +61,7 @@ export function parseSheet(text: string): SheetResult {
   const plan: Plan = {
     medicines: [],
     stopped: [],
+    allergies: [],
     callIf: [],
     followUp: null,
     missedDose: null,
@@ -101,7 +108,11 @@ export function parseSheet(text: string): SheetResult {
     }
 
     if (section === "stop") {
-      plan.stopped.push({ text: textLine, lineNumber });
+      plan.stopped.push({ text: stripBullet(textLine), lineNumber });
+      return;
+    }
+    if (section === "allergy") {
+      plan.allergies.push({ text: stripBullet(textLine), lineNumber });
       return;
     }
     if (section === "call") {
@@ -148,11 +159,12 @@ function headingOf(line: string): Section | null {
   const key = line.toLowerCase().replace(/[:.]+$/, "").trim();
   if (MEDICINE_HEADINGS.includes(key)) return "medicines";
   if (STOP_HEADINGS.includes(key)) return "stop";
+  if (ALLERGY_HEADINGS.includes(key)) return "allergy";
   if (CALL_HEADINGS.includes(key)) return "call";
   if (FOLLOW_HEADINGS.includes(key)) return "follow";
   if (MISSED_HEADINGS.includes(key)) return "missed";
   if (PHONE_HEADINGS.includes(key)) return "phone";
-  if (/^(patient|date|discharge|hospital|allerg)/i.test(key)) return "other";
+  if (/^(patient|date|discharge|hospital)\b/i.test(key)) return "other";
   return null;
 }
 
@@ -171,6 +183,7 @@ function parseMedicineLine(line: string, lineNumber: number): Medicine | null {
     name,
     dose,
     directions: collapseSpace(match[4] ?? ""),
+    timing: quotedTiming(line),
     source: { text: line, lineNumber },
   };
 }
@@ -191,4 +204,24 @@ export function medicineOnSheet(plan: Plan, name: string): Medicine | undefined 
 
 export function citedMedicines(plan: Plan): CitedLine[] {
   return plan.medicines.map((item) => item.source);
+}
+
+export function stoppedLineFor(plan: Plan, name: string): CitedLine | undefined {
+  const key = normalizeName(name);
+  if (!key || key === "none" || key.startsWith("none ")) return undefined;
+  return plan.stopped.find((line) => {
+    const lineKey = normalizeName(line.text);
+    if (!lineKey || /^(none|not listed|n a|nil)\b/.test(lineKey)) return false;
+    return lineKey === key || lineKey.startsWith(`${key} `) || lineKey.includes(` ${key} `) || lineKey.endsWith(` ${key}`);
+  });
+}
+
+export function allergyLineFor(plan: Plan, name: string): CitedLine | undefined {
+  const key = normalizeName(name);
+  if (!key) return undefined;
+  return plan.allergies.find((line) => {
+    const lineKey = normalizeName(line.text);
+    if (!lineKey || /^(nkda|nka|none|no known|no allergies)\b/.test(lineKey)) return false;
+    return lineKey === key || lineKey.includes(key) || key.includes(lineKey);
+  });
 }

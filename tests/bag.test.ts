@@ -29,7 +29,7 @@ test("wrong bottle dose is different, matching bottles match, foreign bottle is 
   ]);
   assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "furosemide")?.kind, "DIFFERENT_DOSE");
   assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "lisinopril")?.kind, "MATCH");
-  assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "ibuprofen")?.kind, "NOT_ON_SHEET");
+  assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "ibuprofen")?.kind, "STOPPED");
   assert.equal(verdicts.some((item) => item.kind === "MISSING_FROM_BAG"), false);
 });
 
@@ -77,6 +77,25 @@ test("mcg on the bottle does not match mg on the sheet", () => {
   }
   const verdicts = checkBag(copd.plan, ["Prednisolone 20 mcg"]);
   assert.equal(verdicts[0].kind, "DIFFERENT_DOSE");
+});
+
+test("a duplicate bottle is named and does not add a second dose", () => {
+  if (heart.status === "UNREADABLE") {
+    assert.fail("heart sheet should be readable");
+    return;
+  }
+  const verdicts = checkBag(heart.plan, ["LISINOPRIL 10 MG", "LISINOPRIL 10 MG"]);
+  assert.equal(verdicts[0].kind, "MATCH");
+  assert.equal(verdicts[1].kind, "DUPLICATE");
+});
+
+test("an allergy line blocks a matching bottle", () => {
+  const allergy = parseSheet(readFileSync("fixtures/held-out/allergy-night.txt", "utf8"));
+  assert.equal(allergy.status, "READY");
+  if (allergy.status !== "READY") return;
+  const verdicts = checkBag(allergy.plan, ["PENICILLIN 500 MG", "CEPHALEXIN 500 MG"]);
+  assert.equal(verdicts[0].kind, "ALLERGY_CONFLICT");
+  assert.equal(verdicts[1].kind, "MATCH");
 });
 
 test("a CHECK sheet still checks bottles against the medicines that were kept", () => {

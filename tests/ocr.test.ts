@@ -45,5 +45,5 @@ test("sample bottle photos catch the wrong furosemide dose", async () => {
   }
   const verdicts = checkBag(sheet.plan, labels);
   assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "furosemide")?.kind, "DIFFERENT_DOSE");
-  assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "ibuprofen")?.kind, "NOT_ON_SHEET");
+  assert.equal(verdicts.find((item) => item.medicineName?.toLowerCase() === "ibuprofen")?.kind, "STOPPED");
 });
