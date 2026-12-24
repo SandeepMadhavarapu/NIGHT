@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>First Night</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <p class="eyebrow">Sample sheets only. Not for real patient care.</p>
+      <h1>First Night</h1>
+      <p class="lede">
+        Photograph or paste the discharge sheet. The sheet owns every dose.
+        Then check the medicine bag against that sheet.
+      </p>
+    </header>
+
+    <nav class="tabs" aria-label="First Night sections">
+      <button type="button" data-tab="sheet" class="tab active">Sheet</button>
+      <button type="button" data-tab="bag" class="tab">Bag</button>
+      <button type="button" data-tab="eval" class="tab">Eval</button>
+    </nav>
+
+    <main>
+      <section id="sheet" class="panel">
+        <div class="samples">
+          <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart sample</button>
+          <button type="button" data-photo="/fixtures/photos/heart-sheet.png">Heart sample photo</button>
+          <button type="button" data-sample="/fixtures/held-out/copd-night.txt">Held-out COPD sample</button>
+          <button type="button" data-sample="/fixtures/held-out/incomplete-dose.txt">Incomplete dose</button>
+          <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
+          <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
+        </div>
+        <label class="field">
+          Discharge sheet photo
+          <input id="sheet-photo" type="file" accept="image/*" />
+        </label>
+        <label class="field">
+          Discharge sheet text
+          <textarea id="sheet-text" rows="14" spellcheck="false"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="build-card" class="primary">Build night card</button>
+          <button type="button" id="print-card">Print fridge card</button>
+        </div>
+        <p id="sheet-status" class="status" role="status"></p>
+        <ol id="card" class="card"></ol>
+      </section>
+
+      <section id="bag" class="panel hidden">
+        <p>Build a night card first. Then paste one bottle label per line, or read a bottle photo.</p>
+        <div class="samples">
+          <button type="button" id="load-wrong-bag">Load the sample bag with a wrong dose</button>
+          <button type="button" id="load-bag-photos">Read the sample bottle photos</button>
+        </div>
+        <label class="field">
+          Bottle photo
+          <input id="bottle-photo" type="file" accept="image/*" />
+        </label>
+        <label class="field">
+          Bottle labels
+          <textarea id="bottle-text" rows="8" spellcheck="false"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="check-bag" class="primary">Check the bag</button>
+        </div>
+        <ul id="verdicts" class="verdicts"></ul>
+      </section>
+
+      <section id="eval" class="panel hidden">
+        <p>Held-out sheets were not used to write the parser. Invented medicines and invented doses must stay at zero.</p>
+        <button type="button" id="run-eval" class="primary">Run eval</button>
+        <dl id="eval-grid" class="eval-grid"></dl>
+        <ul id="eval-failures"></ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>First Night quotes the sheet. It does not diagnose, change a dose, or replace the clinician.</p>
+    </footer>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

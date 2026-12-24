@@ -1,0 +1,9 @@
+{
+  "sheet": "fixtures/tuned/heart-night.txt",
+  "bottles": [
+    "FUROSEMIDE 20 MG tablets",
+    "LISINOPRIL 10 MG",
+    "METFORMIN 500 MG",
+    "IBUPROFEN 200 MG"
+  ]
+}

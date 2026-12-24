@@ -1,0 +1,24 @@
+{
+  "name": "first-night",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx server.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx src/eval/run.ts",
+    "typecheck": "tsc --noEmit",
+    "render-samples": "python3 scripts/render-samples.py"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  }
+}

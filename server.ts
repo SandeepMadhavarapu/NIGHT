@@ -1,0 +1,144 @@
+import { createServer, type Server } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import { extname, join, normalize, resolve } from "node:path";
+import { checkBag } from "./src/bag.ts";
+import { buildNightCard } from "./src/card.ts";
+import { runEval } from "./src/eval/run.ts";
+import { readPhoto } from "./src/ocr.ts";
+import { parseSheet } from "./src/sheet.ts";
+
+const root = process.cwd();
+const web = join(root, "web");
+const port = Number(process.env.PORT ?? 4177);
+const MAX_BODY = 8 * 1024 * 1024;
+
+const types: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+export function createApp(): Server {
+  return createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
+
+  try {
+    if (req.method === "POST" && url.pathname === "/api/sheet") {
+      const body = await readBody(req);
+      const text = String(body.text ?? "");
+      const result = parseSheet(text);
+      json(res, { result, card: buildNightCard(result) });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/bag") {
+      const body = await readBody(req);
+      const sheet = parseSheet(String(body.sheet ?? ""));
+      if (sheet.status === "UNREADABLE") {
+        json(res, { error: sheet.reason, verdicts: [] }, 400);
+        return;
+      }
+      const bottles = Array.isArray(body.bottles) ? body.bottles.map(String) : [];
+      json(res, { verdicts: checkBag(sheet.plan, bottles) });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/ocr") {
+      const body = await readBody(req);
+      const imageBase64 = String(body.imageBase64 ?? "");
+      if (!imageBase64) {
+        json(res, { error: "No photo was sent." }, 400);
+        return;
+      }
+      const image = Buffer.from(imageBase64, "base64");
+      const photo = await readPhoto(image);
+      json(res, photo);
+      return;
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The request could not be read.";
+    json(res, { error: message.includes("too large") ? message : "The request body was not valid JSON." }, 400);
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/eval") {
+    json(res, runEval(root));
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname.startsWith("/fixtures/")) {
+    const file = safeFile(root, url.pathname);
+    if (!file) {
+      res.writeHead(404);
+      res.end("Not found");
+      return;
+    }
+    res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
+    res.end(readFileSync(file));
+    return;
+  }
+
+  const pathName = url.pathname === "/" ? "/index.html" : url.pathname;
+  const file = safeFile(web, pathName);
+  if (!file) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
+  res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
+  res.end(readFileSync(file));
+  });
+}
+
+const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
+if (invoked.endsWith("server.ts")) {
+  createApp().listen(port, "0.0.0.0", () => {
+    console.log(`First Night listening on http://127.0.0.1:${port}`);
+  });
+}
+
+function json(res: import("node:http").ServerResponse, body: unknown, status = 200) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req: import("node:http").IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += (chunk as Buffer).length;
+      if (size > MAX_BODY) {
+        reject(new Error("The photo is too large."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk as Buffer);
+    });
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>);
+      } catch (error) {
+        reject(error);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function safeFile(base: string, requestPath: string): string | null {
+  const cleaned = normalize(requestPath).replace(/^[/\\]+/, "");
+  if (!cleaned || cleaned.split(/[/\\]/).includes("..")) return null;
+  const file = join(base, cleaned);
+  if (!file.startsWith(base)) return null;
+  if (!existsSync(file)) return null;
+  return file;
+}

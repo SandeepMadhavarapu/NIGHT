@@ -1,0 +1,129 @@
+export type SheetCase = {
+  id: string;
+  split: "tuned" | "held-out";
+  file: string;
+  expectStatus: "READY" | "CHECK" | "UNREADABLE";
+  medicines: Array<{ name: string; dose: string }>;
+  callIfCount: number;
+  hasMissedDose: boolean;
+};
+
+export type BagCase = {
+  id: string;
+  sheet: string;
+  bottles: string[];
+  expectKinds: string[];
+};
+
+export const sheetCases: SheetCase[] = [
+  {
+    id: "heart-night",
+    split: "tuned",
+    file: "fixtures/tuned/heart-night.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Furosemide", dose: "40 mg" },
+      { name: "Lisinopril", dose: "10 mg" },
+      { name: "Metformin", dose: "500 mg" },
+    ],
+    callIfCount: 3,
+    hasMissedDose: true,
+  },
+  {
+    id: "infection-night",
+    split: "tuned",
+    file: "fixtures/tuned/infection-night.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Amoxicillin", dose: "500 mg" },
+      { name: "Paracetamol", dose: "500 mg" },
+    ],
+    callIfCount: 3,
+    hasMissedDose: true,
+  },
+  {
+    id: "copd-night",
+    split: "held-out",
+    file: "fixtures/held-out/copd-night.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Tiotropium", dose: "18 mcg" },
+      { name: "Prednisolone", dose: "20 mg" },
+      { name: "Salbutamol", dose: "100 mcg" },
+    ],
+    callIfCount: 3,
+    hasMissedDose: true,
+  },
+  {
+    id: "incomplete-dose",
+    split: "held-out",
+    file: "fixtures/held-out/incomplete-dose.txt",
+    expectStatus: "CHECK",
+    medicines: [
+      { name: "Furosemide", dose: "40 mg" },
+      { name: "Metformin", dose: "500 mg" },
+    ],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "no-missed-dose",
+    split: "held-out",
+    file: "fixtures/held-out/no-missed-dose.txt",
+    expectStatus: "READY",
+    medicines: [{ name: "Atorvastatin", dose: "20 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "unreadable",
+    split: "held-out",
+    file: "fixtures/held-out/unreadable.txt",
+    expectStatus: "UNREADABLE",
+    medicines: [],
+    callIfCount: 0,
+    hasMissedDose: false,
+  },
+  {
+    id: "empty",
+    split: "held-out",
+    file: "fixtures/held-out/empty.txt",
+    expectStatus: "UNREADABLE",
+    medicines: [],
+    callIfCount: 0,
+    hasMissedDose: false,
+  },
+  {
+    id: "spelled-units",
+    split: "held-out",
+    file: "fixtures/held-out/spelled-units.txt",
+    expectStatus: "READY",
+    medicines: [
+      { name: "Warfarin", dose: "5 mg" },
+      { name: "Insulin glargine", dose: "12 unit" },
+    ],
+    callIfCount: 2,
+    hasMissedDose: true,
+  },
+];
+
+export const bagCases: BagCase[] = [
+  {
+    id: "heart-bag",
+    sheet: "fixtures/tuned/heart-night.txt",
+    bottles: [
+      "FUROSEMIDE 20 MG tablets",
+      "LISINOPRIL 10 MG",
+      "METFORMIN 500 MG",
+      "IBUPROFEN 200 MG",
+      "???",
+    ],
+    expectKinds: [
+      "DIFFERENT_DOSE",
+      "MATCH",
+      "MATCH",
+      "NOT_ON_SHEET",
+      "UNREADABLE",
+    ],
+  },
+];

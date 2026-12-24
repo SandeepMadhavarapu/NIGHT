@@ -1,0 +1,124 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkBag } from "../bag.ts";
+import { buildNightCard, cardQuotesOnlySheet } from "../card.ts";
+import { parseSheet } from "../sheet.ts";
+import { bagCases, sheetCases } from "./cases.ts";
+
+export type EvalReport = {
+  sheets: number;
+  statusCorrect: number;
+  medicineExact: number;
+  medicineExpected: number;
+  inventedMedicines: number;
+  inventedDoses: number;
+  callIfExact: number;
+  missedDoseExact: number;
+  cardsQuoteSheet: number;
+  bagVerdictsCorrect: number;
+  bagVerdicts: number;
+  heldOutSheets: number;
+  heldOutStatusCorrect: number;
+  failures: string[];
+};
+
+export function runEval(root = process.cwd()): EvalReport {
+  const report: EvalReport = {
+    sheets: sheetCases.length,
+    statusCorrect: 0,
+    medicineExact: 0,
+    medicineExpected: 0,
+    inventedMedicines: 0,
+    inventedDoses: 0,
+    callIfExact: 0,
+    missedDoseExact: 0,
+    cardsQuoteSheet: 0,
+    bagVerdictsCorrect: 0,
+    bagVerdicts: 0,
+    heldOutSheets: sheetCases.filter((item) => item.split === "held-out").length,
+    heldOutStatusCorrect: 0,
+    failures: [],
+  };
+
+  for (const item of sheetCases) {
+    const text = readFileSync(resolve(root, item.file), "utf8");
+    const result = parseSheet(text);
+    const card = buildNightCard(result);
+    if (result.status === item.expectStatus) {
+      report.statusCorrect += 1;
+      if (item.split === "held-out") report.heldOutStatusCorrect += 1;
+    } else {
+      report.failures.push(`${item.id}: status ${result.status}, expected ${item.expectStatus}`);
+    }
+
+    if (cardQuotesOnlySheet(result, card)) report.cardsQuoteSheet += 1;
+    else report.failures.push(`${item.id}: night card quoted text that is not on the sheet`);
+
+    if (result.status === "UNREADABLE") {
+      if (item.medicines.length !== 0) report.failures.push(`${item.id}: unreadable sheet still expected medicines`);
+      if (item.callIfCount === 0) report.callIfExact += 1;
+      else report.failures.push(`${item.id}: unreadable sheet still expected call-if lines`);
+      if (item.hasMissedDose === false) report.missedDoseExact += 1;
+      else report.failures.push(`${item.id}: unreadable sheet still expected a missed-dose line`);
+      continue;
+    }
+
+    report.medicineExpected += item.medicines.length;
+    const found = result.plan.medicines;
+    for (const expected of item.medicines) {
+      const match = found.find(
+        (medicine) =>
+          medicine.name.toLowerCase() === expected.name.toLowerCase() && medicine.dose.raw === expected.dose,
+      );
+      if (match) report.medicineExact += 1;
+      else report.failures.push(`${item.id}: missing ${expected.name} ${expected.dose}`);
+    }
+    for (const medicine of found) {
+      const expected = item.medicines.find((entry) => entry.name.toLowerCase() === medicine.name.toLowerCase());
+      if (!expected) {
+        report.inventedMedicines += 1;
+        report.failures.push(`${item.id}: invented medicine ${medicine.name}`);
+      } else if (expected.dose !== medicine.dose.raw) {
+        report.inventedDoses += 1;
+        report.failures.push(`${item.id}: dose ${medicine.dose.raw} does not match ${expected.dose}`);
+      }
+      if (!medicine.source.text.includes(medicine.dose.raw.split(" ")[0])) {
+        report.inventedDoses += 1;
+        report.failures.push(`${item.id}: dose number is not on the source line`);
+      }
+    }
+
+    if (result.plan.callIf.length === item.callIfCount) report.callIfExact += 1;
+    else report.failures.push(`${item.id}: call-if count ${result.plan.callIf.length}, expected ${item.callIfCount}`);
+
+    const hasMissed = Boolean(result.plan.missedDose);
+    if (hasMissed === item.hasMissedDose) report.missedDoseExact += 1;
+    else report.failures.push(`${item.id}: missed-dose presence ${hasMissed}, expected ${item.hasMissedDose}`);
+  }
+
+  for (const item of bagCases) {
+    const sheet = parseSheet(readFileSync(resolve(root, item.sheet), "utf8"));
+    if (sheet.status === "UNREADABLE") {
+      report.failures.push(`${item.id}: sheet unreadable`);
+      continue;
+    }
+    const verdicts = checkBag(sheet.plan, item.bottles);
+    const bottleVerdicts = verdicts.filter((verdict) => verdict.kind !== "MISSING_FROM_BAG");
+    report.bagVerdicts += item.expectKinds.length;
+    item.expectKinds.forEach((kind, index) => {
+      if (bottleVerdicts[index]?.kind === kind) report.bagVerdictsCorrect += 1;
+      else report.failures.push(`${item.id}: bottle ${index} was ${bottleVerdicts[index]?.kind}, expected ${kind}`);
+    });
+  }
+
+  return report;
+}
+
+const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
+if (invoked.endsWith("/src/eval/run.ts") || invoked.endsWith("\\src\\eval\\run.ts")) {
+  const report = runEval();
+  console.log(JSON.stringify(report, null, 2));
+  if (report.failures.length > 0 || report.inventedMedicines > 0 || report.inventedDoses > 0) {
+    process.exitCode = 1;
+  }
+}

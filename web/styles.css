@@ -1,0 +1,95 @@
+:root {
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --paper: #f4efe6;
+  --card: #fffdf8;
+  --line: #d9d0c1;
+  --accent: #0f5c4c;
+  --warn: #8a3b12;
+  --bad: #8f1d1d;
+  --ok: #0f5c4c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.top, main, footer, .tabs {
+  width: min(760px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.top { padding: 32px 0 12px; }
+.eyebrow { color: var(--warn); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
+h1 { font-size: 2.6rem; margin: 0.2rem 0; }
+.lede { color: var(--muted); font-size: 1.1rem; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab, button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.tab.active, button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.panel { background: var(--card); border: 1px solid var(--line); padding: 20px; }
+.hidden { display: none; }
+.samples, .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.field { display: grid; gap: 6px; font-weight: 600; margin: 12px 0; }
+input[type="file"] { font: inherit; }
+textarea {
+  width: 100%;
+  font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+}
+
+.status { min-height: 1.4em; font-weight: 700; }
+.card, .verdicts, #eval-failures { padding-left: 1.2rem; }
+.card li, .verdicts li {
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cite { display: block; color: var(--muted); font-size: 0.9rem; }
+.MATCH { color: var(--ok); }
+.DIFFERENT_DOSE, .NOT_ON_SHEET, .MISSING_FROM_BAG, .CHECK { color: var(--warn); }
+.UNREADABLE, .DOSE_UNREADABLE { color: var(--bad); }
+
+.eval-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+.eval-grid dt { color: var(--muted); }
+.eval-grid dd { margin: 0; font-weight: 700; }
+
+footer { padding: 24px 0 40px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  h1 { font-size: 2rem; }
+  .panel { padding: 14px; }
+}
+
+@media print {
+  .tabs, .samples, .actions, .field, .lede, footer, #eval, #bag { display: none !important; }
+  body { background: white; }
+  .panel { border: 0; padding: 0; }
+  .card { padding-left: 0; list-style: none; }
+}
