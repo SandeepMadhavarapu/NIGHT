@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "server.ts": {
-      "maxDuration": 60,
-      "includeFiles": "{web,fixtures,tessdata}/**"
+      "maxDuration": 120,
+      "includeFiles": "{web/**,fixtures/**,tessdata/**,node_modules/tesseract.js/**,node_modules/tesseract.js-core/**,node_modules/pdfjs-dist/legacy/build/**}"
     }
   }
 }

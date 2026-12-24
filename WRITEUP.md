@@ -36,6 +36,8 @@ Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-ou
 
 ## How to use it
 
+The public app is https://first-night.vercel.app
+
 1. Photograph the sheet, upload a photo or PDF, or paste the discharge text.
 2. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
 3. Check the bag. Furosemide 20 mg is a different dose. The board keeps the sheet dose.

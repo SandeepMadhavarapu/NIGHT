@@ -104,8 +104,17 @@ export function createApp(): Server {
       return;
     }
   } catch (error) {
+    console.error(error);
+    if (error instanceof SyntaxError) {
+      json(res, { error: "The request body was not valid JSON." }, 400);
+      return;
+    }
     const message = error instanceof Error ? error.message : "The request could not be read.";
-    json(res, { error: message.includes("too large") || message.includes("PDF") ? message : "The request body was not valid JSON." }, 400);
+    if (message.includes("too large") || message.includes("PDF")) {
+      json(res, { error: message }, 400);
+      return;
+    }
+    json(res, { error: "The page could not be read." }, 500);
     return;
   }
 
@@ -138,9 +147,12 @@ export function createApp(): Server {
   });
 }
 
+const app = createApp();
+export default app;
+
 const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
-if (process.env.VERCEL || invoked.endsWith("server.ts") || invoked.endsWith("server.js")) {
-  createApp().listen(port, "0.0.0.0", () => {
+if (!process.env.VERCEL && (invoked.endsWith("server.ts") || invoked.endsWith("server.js"))) {
+  app.listen(port, "0.0.0.0", () => {
     console.log(`First Night listening on http://127.0.0.1:${port}`);
   });
 }

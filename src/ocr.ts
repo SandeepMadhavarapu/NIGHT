@@ -1,4 +1,5 @@
 import { createWorker, type Worker } from "tesseract.js";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +8,8 @@ import { repairOcrText } from "./ocr-clean.ts";
 import { preprocessPhoto } from "./preprocess.ts";
 import { parseSheet } from "./sheet.ts";
 
-const tessdata = join(dirname(fileURLToPath(import.meta.url)), "..", "tessdata");
+const besideSource = join(dirname(fileURLToPath(import.meta.url)), "..", "tessdata");
+const tessdata = existsSync(join(besideSource, "eng.traineddata")) ? besideSource : join(process.cwd(), "tessdata");
 
 let workerPromise: Promise<Worker> | null = null;
 
