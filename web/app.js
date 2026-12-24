@@ -9,6 +9,8 @@ const sheetPreview = document.querySelector("#sheet-preview");
 const ocrMeta = document.querySelector("#ocr-meta");
 const bagSummary = document.querySelector("#bag-summary");
 const sheetSource = document.querySelector("#sheet-source");
+const sourcePanel = document.querySelector("#source-panel");
+const fridgeFrame = document.querySelector("#fridge-frame");
 const pipeline = document.querySelector("#read-pipeline");
 const readText = document.querySelector("#read-text");
 const reconcileBoard = document.querySelector("#reconcile-board");
@@ -325,7 +327,7 @@ async function buildCard() {
   card.querySelectorAll("[data-line]").forEach((item) => {
     item.addEventListener("click", () => highlightSheetLine(Number(item.dataset.line)));
   });
-  sheetSource.hidden = true;
+  hideSheetSource();
   speakStatus.hidden = true;
   setPipeline("card");
   document.querySelectorAll(".pipeline li").forEach((item) => {
@@ -335,16 +337,26 @@ async function buildCard() {
   showTab("night-card");
 }
 
+function hideSheetSource() {
+  sourcePanel.hidden = true;
+  fridgeFrame.classList.remove("source-open");
+  card.querySelectorAll(".locked").forEach((item) => item.classList.remove("locked"));
+}
+
 function highlightSheetLine(lineNumber) {
   const lines = (currentSheet || sheetText.value).split("\n");
-  sheetSource.hidden = false;
+  sourcePanel.hidden = false;
+  fridgeFrame.classList.add("source-open");
   sheetSource.innerHTML = lines
     .map((line, index) => {
       const text = escapeHtml(line || " ");
       return index + 1 === lineNumber ? `<span class="mark">${text}</span>` : text;
     })
     .join("\n");
-  sheetSource.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  card.querySelectorAll("[data-line]").forEach((item) => {
+    item.classList.toggle("locked", Number(item.dataset.line) === lineNumber);
+  });
+  sheetSource.querySelector(".mark")?.scrollIntoView({ block: "center" });
 }
 
 async function loadLabelConflict() {
@@ -364,7 +376,7 @@ async function loadLabelConflict() {
       duplicate: 0,
       safeToFollowSheet: false,
     }, pendingConflicts.length);
-    renderBoard([], pendingConflicts.map(conflictRow));
+    renderBoard([], pendingConflicts.map(conflictBoardRow));
     verdicts.innerHTML = pendingConflicts
       .map((item) => `<li class="verdict LABEL_CONFLICT"><strong>LABEL CONFLICT</strong><div>${escapeHtml(item.detail)}</div></li>`)
       .join("");
@@ -389,14 +401,16 @@ async function checkBag() {
     return;
   }
   currentReceipt = data.receipt;
-  const conflictVerdicts = pendingConflicts.map(conflictRow);
+  const conflictVerdicts = pendingConflicts.map(conflictBoardRow);
   const allVerdicts = [...conflictVerdicts, ...data.verdicts];
   renderSummary(data.summary, conflictVerdicts.length);
   renderBoard(data.board || boardFromVerdicts(data.verdicts), conflictVerdicts);
   verdicts.innerHTML = allVerdicts
     .map((item) => {
-      const cite = item.sheetLine
-        ? `<span class="cite">Sheet line ${item.sheetLine.lineNumber}: ${escapeHtml(item.sheetLine.text)}</span>`
+      const citeLine = typeof item.sheetLine === "number" ? item.sheetLine : item.sheetLine?.lineNumber;
+      const citeText = typeof item.sheetLine === "number" ? item.sheetText : item.sheetLine?.text;
+      const cite = citeLine
+        ? `<span class="cite">Sheet line ${citeLine}: ${escapeHtml(citeText || "")}</span>`
         : "";
       return `<li class="verdict ${item.kind}"><strong>${escapeHtml(item.kind.replaceAll("_", " "))}</strong><div>${escapeHtml(item.detail)}</div>${cite}</li>`;
     })
@@ -429,18 +443,7 @@ function renderSummary(summary, conflictCount = 0) {
 }
 
 function renderBoard(board, conflicts) {
-  const rows = [
-    ...conflicts.map((item) => ({
-      medicineName: item.medicineName,
-      sheetDose: "No dose chosen",
-      sheetLine: 0,
-      sheetText: "The barcode and the printed label disagree.",
-      bagText: item.bottleText || item.detail,
-      kind: "LABEL_CONFLICT",
-      detail: item.detail,
-    })),
-    ...board,
-  ];
+  const rows = [...conflicts, ...board];
   if (rows.length === 0) {
     reconcileBoard.hidden = true;
     return;
@@ -496,7 +499,13 @@ async function runGuidedDemo() {
     await pause(1400);
     const furo = currentCard.find((item) => item.heading.toLowerCase() === "furosemide");
     if (furo?.citation) highlightSheetLine(furo.citation.lineNumber);
-    setDemo("2 of 7", "The 40 mg dose stays on sheet line 6.");
+    const sourceLine = furo?.citation?.lineNumber;
+    setDemo(
+      "2 of 7",
+      sourceLine
+        ? `The 40 mg dose stays on the card. Sheet line ${sourceLine} is the source.`
+        : "The 40 mg dose stays on the card. The sheet line is the source.",
+    );
     await pause(1400);
 
     setDemo("3 of 7", "The bag says furosemide 20 mg. The sheet still says 40 mg.");
@@ -636,15 +645,27 @@ function closeCamera() {
   cameraPanel.hidden = true;
 }
 
-function conflictRow(item) {
+function namesClose(left, right) {
+  const aliases = { lasix: "furosemide", glucophage: "metformin", ventolin: "salbutamol" };
+  const norm = (value) => String(value || "").toLowerCase().replace(/[^a-z]/g, "");
+  const a = aliases[norm(left)] || norm(left);
+  const b = aliases[norm(right)] || norm(right);
+  return Boolean(a) && a === b;
+}
+
+function conflictBoardRow(item) {
   const barcode = item.product ? `${item.product.name} ${item.product.strength}` : "Barcode unread";
   const label = item.ocrText || "Printed label unread";
+  const medicine = currentResult?.plan?.medicines?.find((entry) => namesClose(entry.name, item.product?.name));
   return {
     kind: "LABEL_CONFLICT",
     detail: item.detail,
-    sheetLine: null,
-    medicineName: item.product?.name || "Label conflict",
+    sheetLine: medicine?.source?.lineNumber ?? 0,
+    sheetDose: medicine?.dose?.raw ?? "No dose chosen",
+    sheetText: medicine?.source?.text ?? "The barcode and the printed label disagree.",
+    medicineName: medicine?.name || item.product?.name || "Label conflict",
     bottleText: `Barcode ${barcode}. Label ${label}.`,
+    bagText: `Barcode ${barcode}. Label ${label}.`,
   };
 }
 

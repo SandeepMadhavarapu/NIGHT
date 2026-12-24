@@ -1,4 +1,4 @@
-import { canonicalName } from "./aliases.ts";
+import { canonicalName, namesMatch } from "./aliases.ts";
 import type { BagVerdict, Plan } from "./types.ts";
 
 export type ReconcileRow = {
@@ -45,4 +45,22 @@ export function buildReconcileBoard(plan: Plan, verdicts: BagVerdict[]): Reconci
   }
 
   return rows;
+}
+
+export function conflictBoardRow(
+  plan: Plan | null,
+  conflict: { medicineName: string | null; bottleText: string; detail: string },
+): ReconcileRow {
+  const medicine = plan?.medicines.find(
+    (item) => conflict.medicineName && namesMatch(item.name, conflict.medicineName),
+  );
+  return {
+    medicineName: medicine?.name ?? conflict.medicineName ?? "Label conflict",
+    sheetDose: medicine?.dose.raw ?? "No dose chosen",
+    sheetLine: medicine?.source.lineNumber ?? 0,
+    sheetText: medicine?.source.text ?? "The barcode and the printed label disagree.",
+    bagText: conflict.bottleText,
+    kind: "LABEL_CONFLICT",
+    detail: conflict.detail,
+  };
 }

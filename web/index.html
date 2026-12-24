@@ -116,9 +116,14 @@
           <li data-step="card"><span>04</span> Night card quotes the sheet</li>
         </ol>
         <div class="card-layout">
-          <figure class="fridge-frame">
+          <figure class="fridge-frame" id="fridge-frame">
             <img src="/art/fridge.jpg" alt="A blank card held on a refrigerator door by a round magnet" />
             <figcaption>Print the card. Keep the sheet as the source.</figcaption>
+            <div id="source-panel" class="source-panel" hidden>
+              <p class="source-kicker">Sheet source</p>
+              <p class="source-note">The highlighted line is the only source for this dose.</p>
+              <pre id="sheet-source" class="sheet-source"></pre>
+            </div>
           </figure>
           <article class="fridge-card" id="fridge-card">
             <header class="fridge-head">
@@ -137,7 +142,6 @@
               <button type="button" id="download-card">Download fridge card</button>
               <button type="button" id="download-receipt">Download decision receipt</button>
             </div>
-            <pre id="sheet-source" class="sheet-source" hidden></pre>
           </article>
         </div>
       </section>

@@ -50,9 +50,9 @@ Open http://127.0.0.1:4177
 
 1. Run the judge demo. It reads the tilted heart photo, locks the 40 mg line, checks a wrong bag, refuses a disagreeing barcode, leaves an incomplete dose off, refuses an unreadable page, and runs the held-out eval.
 2. Photograph the sheet with the camera, or open Heart sample photo, Tilted heart photo, Dim heart photo, Heart sample PDF, or Scanned heart PDF.
-3. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line. Tap a line to highlight the source. Print the fridge card, or read the quoted lines aloud.
+3. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line. Tap a line to keep that dose on screen and show the sheet source beside it. Print the fridge card, or read the quoted lines aloud.
 4. Bag tab. Load the sample bag, read the sample bottle photos, or read the sample bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop. The reconciliation board keeps the sheet dose beside the bottle claim.
-5. Read the barcode that disagrees with the label. The app chooses no dose.
+5. Read the barcode that disagrees with the label. The board still shows the sheet dose. The app chooses no dose from the bottle.
 6. Held-out brand names. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
 7. Incomplete dose. Lisinopril as directed is left off the card.
 8. Unreadable page. The card is not built.

@@ -18,7 +18,8 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
 - A PDF text layer may be read. A scanned PDF is rendered and then OCR'd. The parser still decides.
 - A sample barcode may identify the package name and strength. The sheet still owns the prescribed dose.
-- If the barcode and the printed label disagree, the app chooses no dose.
+- If the barcode and the printed label disagree, the board still shows the sheet dose and the app chooses no dose from the bottle.
+- Tapping a card line keeps that dose on screen and opens the sheet source beside it.
 - Brand names such as Lasix may match the generic name. The dose still has to match.
 - An expiry before the sheet date is named. No replacement dose is chosen.
 - The camera may capture a sheet or a bottle. The same reader and parser still decide.
