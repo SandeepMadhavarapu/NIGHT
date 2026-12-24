@@ -17,7 +17,7 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - Timing chips copy phrases already on the sheet line, such as "once daily in the morning". They do not invent a clock time.
 - OCR may repair a split unit such as "40 m g" into "40 mg". It does not change the number.
 - A PDF text layer may be read. A scanned PDF is rendered and then OCR'd. The parser still decides.
-- A sample barcode may identify the package name and strength. The sheet still owns the prescribed dose.
+- An example barcode may identify the package name and strength. The sheet still owns the prescribed dose.
 - If the barcode and the printed label disagree, the board still shows the sheet dose and the app chooses no dose from the bottle.
 - Tapping a card line keeps that dose on screen and opens the sheet source beside it.
 - Brand names such as Lasix may match the generic name. The dose still has to match.
@@ -34,14 +34,14 @@ Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-ou
 
 `npm run eval` scores status, exact medicines, call-if counts, missed-dose presence, card citations, and bag verdicts. Invented medicines and invented doses must be 0.
 
-## Demo path
+## How to use it
 
-1. Run the judge demo. It starts with the tilted heart photo.
+1. Photograph the sheet, upload a photo or PDF, or paste the discharge text.
 2. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line.
-3. Check the sample bag. Furosemide 20 mg is a different dose. The board keeps the sheet dose.
+3. Check the bag. Furosemide 20 mg is a different dose. The board keeps the sheet dose.
 4. The disagreeing barcode chooses no dose.
 5. Incomplete dose leaves lisinopril off the card.
 6. An unreadable page refuses the card.
-7. The eval page shows the held-out score.
+7. The accuracy score shows the sheets kept aside.
 
-This demo uses made-up sheets. It does not diagnose, change a dose, or replace a clinician.
+This public app uses made-up example sheets. It does not diagnose, change a dose, or replace a clinician.

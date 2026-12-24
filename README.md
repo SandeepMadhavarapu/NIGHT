@@ -4,7 +4,7 @@ First Night turns a discharge sheet into tonight's card, then checks the medicin
 
 The sheet owns every dose, warning, and appointment. Code copies those lines. A bottle is a claim. If a line has no readable dose, the card leaves it off and asks a person to check it. A blurred or empty page is refused.
 
-This demo uses made-up sheets. It does not diagnose, change a dose, or replace a clinician.
+This public app uses made-up example sheets. It does not diagnose, change a dose, or replace a clinician.
 
 ## The problem
 
@@ -19,7 +19,7 @@ Reading and deciding are separate.
 3. The night card quotes those sheet lines. It does not rewrite a dose.
 4. The bag check compares each bottle with the sheet and names the mismatch.
 
-No model writes the plan. A barcode may identify a sample package. The sheet still owns the prescribed dose. If a barcode and the printed label disagree, no dose is chosen.
+No model writes the plan. A barcode may identify an example package. The sheet still owns the prescribed dose. If a barcode and the printed label disagree, no dose is chosen.
 
 ```mermaid
 flowchart LR
@@ -48,22 +48,21 @@ Open http://127.0.0.1:4177
 
 ## What to try
 
-1. Run the judge demo. It reads the tilted heart photo, locks the 40 mg line, checks a wrong bag, refuses a disagreeing barcode, leaves an incomplete dose off, refuses an unreadable page, and runs the held-out eval.
-2. Photograph the sheet with the camera, or open Heart sample photo, Tilted heart photo, Dim heart photo, Heart sample PDF, or Scanned heart PDF.
-3. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line. Tap a line to keep that dose on screen and show the sheet source beside it. Print the fridge card, or read the quoted lines aloud.
-4. Bag tab. Load the sample bag, read the sample bottle photos, or read the sample bottle barcodes. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop. The reconciliation board keeps the sheet dose beside the bottle claim.
-5. Read the barcode that disagrees with the label. The board still shows the sheet dose. The app chooses no dose from the bottle.
-6. Held-out brand names. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
-7. Incomplete dose. Lisinopril as directed is left off the card.
-8. Unreadable page. The card is not built.
-9. Eval. Held-out sheets are scored separately. Invented medicines and invented doses must be 0.
+1. Photograph the sheet, upload a photo or PDF, or paste the discharge text. Example sheets are under the sheet form if you need a made-up page.
+2. The night card lists furosemide 40 mg, lisinopril 10 mg, and metformin 500 mg, each with the sheet line. Tap a line to keep that dose on screen and show the sheet source beside it. Print the fridge card, or read the quoted lines aloud.
+3. Check the bag. Photograph a bottle, upload a bottle photo, or paste the labels. Example bags are under the bag form. Furosemide 20 mg is a different dose. Ibuprofen is listed under stop. The reconciliation board keeps the sheet dose beside the bottle claim.
+4. Read the barcode that disagrees with the label. The board still shows the sheet dose. The app chooses no dose from the bottle.
+5. Brand-name sheet. Lasix 40 mg stays Lasix 40 mg. A furosemide 40 mg bottle can match that line. A 20 mg bottle cannot.
+6. Incomplete dose. Lisinopril as directed is left off the card.
+7. Unreadable page. The card is not built.
+8. Accuracy score. Sheets kept aside are scored separately. Invented medicines and invented doses must be 0.
 
 ## How a decision is made
 
 - A medicine line is kept only when it has a name, a dose number, and a unit.
 - The night card quotes the sheet line. It does not rewrite the dose.
 - Bag verdicts are MATCH, DIFFERENT DOSE, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
-- A barcode may identify a sample package. The sheet still owns the prescribed dose.
+- A barcode may identify an example package. The sheet still owns the prescribed dose.
 - If a barcode and the printed label disagree, no dose is chosen.
 - A brand name such as Lasix may match furosemide. The dose still has to match the sheet.
 - Missed-dose advice appears only when the sheet has that line.

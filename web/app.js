@@ -15,9 +15,6 @@ const pipeline = document.querySelector("#read-pipeline");
 const readText = document.querySelector("#read-text");
 const reconcileBoard = document.querySelector("#reconcile-board");
 const speakStatus = document.querySelector("#speak-status");
-const demoBanner = document.querySelector("#demo-banner");
-const demoStep = document.querySelector("#demo-step");
-const demoNote = document.querySelector("#demo-note");
 const cameraPanel = document.querySelector("#camera-panel");
 const cameraVideo = document.querySelector("#camera-video");
 const cameraCanvas = document.querySelector("#camera-canvas");
@@ -32,7 +29,6 @@ let currentResult = null;
 let pendingConflicts = [];
 let cameraStream = null;
 let cameraTarget = "sheet";
-let demoRunning = false;
 
 document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
@@ -54,7 +50,7 @@ document.querySelectorAll("[data-sample]").forEach((button) => {
 document.querySelectorAll("[data-photo]").forEach((button) => {
   button.addEventListener("click", async () => {
     showTab("sheet");
-    sheetStatus.textContent = "Reading the sample photo…";
+    sheetStatus.textContent = "Reading the sheet photo…";
     const response = await fetch(button.dataset.photo);
     const blob = await response.blob();
     await readSheetFile(blob);
@@ -80,7 +76,13 @@ bindDrop("#bottle-drop", "#bottle-photo", async (file) => {
 
 document.querySelector("#build-card").addEventListener("click", buildCard);
 document.querySelector("#print-card").addEventListener("click", () => window.print());
-document.querySelector("#guided-demo").addEventListener("click", runGuidedDemo);
+document.querySelector("#hero-camera").addEventListener("click", () => openCamera("sheet"));
+document.querySelector("#hero-upload").addEventListener("click", () => {
+  showTab("sheet");
+  document.querySelector("#sheet-photo").click();
+});
+document.querySelector("#upload-sheet").addEventListener("click", () => document.querySelector("#sheet-photo").click());
+document.querySelector("#upload-bottle").addEventListener("click", () => document.querySelector("#bottle-photo").click());
 document.querySelector("#download-card").addEventListener("click", downloadCard);
 document.querySelector("#download-receipt").addEventListener("click", downloadReceipt);
 document.querySelector("#read-card").addEventListener("click", readCardAloud);
@@ -90,7 +92,7 @@ document.querySelector("#camera-bottle").addEventListener("click", () => openCam
 document.querySelector("#camera-capture").addEventListener("click", captureCamera);
 document.querySelector("#camera-cancel").addEventListener("click", closeCamera);
 
-document.querySelector("#load-wrong-bag").addEventListener("click", () => {
+document.querySelector("#load-wrong-bag").addEventListener("click", async () => {
   pendingConflicts = [];
   bottleText.value = [
     "FUROSEMIDE 20 MG tablets",
@@ -98,6 +100,11 @@ document.querySelector("#load-wrong-bag").addEventListener("click", () => {
     "METFORMIN 500 MG",
     "IBUPROFEN 200 MG",
   ].join("\n");
+  if (currentSheet || sheetText.value.trim()) await checkBag();
+  else {
+    verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>SHEET NEEDED</strong><div>Read the discharge sheet before checking the bag. The sheet owns every dose.</div></li>`;
+    showTab("bag");
+  }
 });
 
 document.querySelector("#load-bag-photos").addEventListener("click", async () => {
@@ -217,7 +224,6 @@ async function readSheetFile(file) {
     showReadText(pdf.text);
     setOcrMeta(pdf.confidence ?? 0, pdf.source);
     setPipeline("parse");
-    if (demoRunning) await pause(900);
     await buildCard();
     return;
   }
@@ -227,7 +233,6 @@ async function readSheetFile(file) {
   showReadText(photo.text);
   setOcrMeta(photo.confidence);
   setPipeline("parse");
-  if (demoRunning) await pause(900);
   await buildCard();
 }
 
@@ -236,11 +241,15 @@ async function addBottlePhoto(file) {
   if (bottle.conflict) {
     pendingConflicts.push(bottle);
     bottleText.value = [bottleText.value.trim(), ""].filter(Boolean).join("\n");
+    if (currentSheet || sheetText.value.trim()) await checkBag();
+    else showTab("bag");
     return;
   }
   if (bottle.bottleText) {
     bottleText.value = [bottleText.value.trim(), bottle.bottleText].filter(Boolean).join("\n");
   }
+  if (currentSheet || sheetText.value.trim()) await checkBag();
+  else showTab("bag");
 }
 
 async function readPhoto(file) {
@@ -364,6 +373,13 @@ async function loadLabelConflict() {
   const blob = await (await fetch("/fixtures/photos/barcode-conflict.png")).blob();
   const bottle = await readBottlePhoto(blob);
   if (bottle.conflict) pendingConflicts.push(bottle);
+  if (!(currentSheet || sheetText.value.trim())) {
+    verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>SHEET NEEDED</strong><div>Read the discharge sheet before checking the bag. The sheet owns every dose.</div></li>`;
+    bagSummary.hidden = true;
+    reconcileBoard.hidden = true;
+    showTab("bag");
+    return;
+  }
   if (!bottleText.value.trim()) {
     renderSummary({
       match: 0,
@@ -387,11 +403,26 @@ async function loadLabelConflict() {
 }
 
 async function checkBag() {
+  const sheet = currentSheet || sheetText.value;
+  if (!sheet.trim()) {
+    verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>SHEET NEEDED</strong><div>Read the discharge sheet before checking the bag. The sheet owns every dose.</div></li>`;
+    bagSummary.hidden = true;
+    reconcileBoard.hidden = true;
+    showTab("bag");
+    return;
+  }
   const bottles = bottleText.value.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (bottles.length === 0 && pendingConflicts.length === 0) {
+    verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>BOTTLE NEEDED</strong><div>Photograph a bottle, upload a photo, or paste a label before checking the bag.</div></li>`;
+    bagSummary.hidden = true;
+    reconcileBoard.hidden = true;
+    showTab("bag");
+    return;
+  }
   const response = await fetch("/api/bag", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sheet: currentSheet || sheetText.value, bottles }),
+    body: JSON.stringify({ sheet, bottles }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -462,7 +493,7 @@ async function runEval() {
   const report = await response.json();
   const tiles = [
     ["Sheets scored", `${report.statusCorrect} of ${report.sheets}`],
-    ["Held-out sheets", `${report.heldOutStatusCorrect} of ${report.heldOutSheets}`],
+    ["Sheets kept aside", `${report.heldOutStatusCorrect} of ${report.heldOutSheets}`],
     ["Medicines exact", `${report.medicineExact} of ${report.medicineExpected}`],
     ["Invented medicines", String(report.inventedMedicines)],
     ["Invented doses", String(report.inventedDoses)],
@@ -476,75 +507,6 @@ async function runEval() {
     .join("");
   evalFailures.innerHTML = report.failures.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
   showTab("eval");
-}
-
-function pause(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function setDemo(step, note) {
-  demoBanner.hidden = false;
-  demoStep.textContent = step;
-  demoNote.textContent = note;
-}
-
-async function runGuidedDemo() {
-  if (demoRunning) return;
-  demoRunning = true;
-  try {
-    setDemo("1 of 7", "Reading a tilted discharge photo. OCR reads. Code decides.");
-    showTab("sheet");
-    const photo = await (await fetch("/fixtures/photos/heart-sheet-tilted.png")).blob();
-    await readSheetFile(photo);
-    await pause(1400);
-    const furo = currentCard.find((item) => item.heading.toLowerCase() === "furosemide");
-    if (furo?.citation) highlightSheetLine(furo.citation.lineNumber);
-    const sourceLine = furo?.citation?.lineNumber;
-    setDemo(
-      "2 of 7",
-      sourceLine
-        ? `The 40 mg dose stays on the card. Sheet line ${sourceLine} is the source.`
-        : "The 40 mg dose stays on the card. The sheet line is the source.",
-    );
-    await pause(1400);
-
-    setDemo("3 of 7", "The bag says furosemide 20 mg. The sheet still says 40 mg.");
-    pendingConflicts = [];
-    bottleText.value = [
-      "FUROSEMIDE 20 MG tablets",
-      "LISINOPRIL 10 MG",
-      "METFORMIN 500 MG",
-      "IBUPROFEN 200 MG",
-    ].join("\n");
-    await checkBag();
-    await pause(1600);
-
-    setDemo("4 of 7", "The barcode and the printed label disagree. No dose is chosen.");
-    await loadLabelConflict();
-    await pause(1600);
-
-    setDemo("5 of 7", "Lisinopril as directed has no dose, so it stays off the card.");
-    const incomplete = await (await fetch("/fixtures/held-out/incomplete-dose.txt")).text();
-    sheetText.value = incomplete;
-    sheetPreview.hidden = true;
-    document.querySelector("#sheet-drop").classList.remove("has-preview");
-    readText.hidden = true;
-    await buildCard();
-    await pause(1600);
-
-    setDemo("6 of 7", "An unreadable page builds no card. No dose is invented.");
-    const unreadable = await (await fetch("/fixtures/held-out/unreadable.txt")).text();
-    sheetText.value = unreadable;
-    await buildCard();
-    await pause(1600);
-
-    setDemo("7 of 7", "Held-out sheets are scored. Invented doses must stay at zero.");
-    await runEval();
-    await pause(800);
-    setDemo("Judge demo finished", "Quote the sheet. Check the bag. Invent no dose.");
-  } finally {
-    demoRunning = false;
-  }
 }
 
 function downloadCard() {
@@ -632,10 +594,7 @@ async function captureCamera() {
   closeCamera();
   if (!blob) return;
   if (cameraTarget === "sheet") await readSheetFile(blob);
-  else {
-    await addBottlePhoto(blob);
-    showTab("bag");
-  }
+  else await addBottlePhoto(blob);
 }
 
 function closeCamera() {

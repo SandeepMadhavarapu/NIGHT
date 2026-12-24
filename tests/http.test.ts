@@ -33,9 +33,12 @@ test("home page and heart fixture are served", async () => {
   const html = await home.text();
   assert.match(html, /First Night/);
   assert.match(html, /Photograph the sheet/);
-  assert.match(html, /Run the judge demo/);
+  assert.match(html, /Upload a sheet or PDF/);
   assert.match(html, /Read the card aloud/);
   assert.match(html, /AI reads the page/);
+  assert.match(html, /Accuracy score/);
+  assert.doesNotMatch(html, /judge demo/i);
+  assert.doesNotMatch(html, /Run the judge demo/);
   const fixture = await fetch(`${base}/fixtures/tuned/heart-night.txt`);
   assert.equal(fixture.status, 200);
   assert.match(await fixture.text(), /Furosemide 40 mg/);

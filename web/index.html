@@ -14,7 +14,7 @@
       <img class="hero-photo" src="/art/hero.jpg" alt="Night table with a blank discharge sheet, medicine bottles, and a glass of water" />
       <div class="hero-shade"></div>
       <div class="hero-copy">
-        <p class="eyebrow">Sample sheets only · Not for real patient care</p>
+        <p class="eyebrow">Not for real patient care</p>
         <p class="brand-kicker">The first night home</p>
         <h1>First Night</h1>
         <p class="lede">
@@ -22,8 +22,8 @@
           Then check the medicine bag against that sheet. Nothing is guessed.
         </p>
         <div class="hero-actions">
-          <button type="button" id="guided-demo" class="primary">Run the judge demo</button>
-          <button type="button" data-sample="/fixtures/tuned/heart-night.txt" class="ghost">Open the heart sample</button>
+          <button type="button" id="hero-camera" class="primary">Photograph the sheet</button>
+          <button type="button" id="hero-upload" class="ghost">Upload a sheet or PDF</button>
         </div>
       </div>
     </header>
@@ -32,33 +32,13 @@
       <button type="button" data-tab="sheet" class="rail-step active"><span>01</span> Read the sheet</button>
       <button type="button" data-tab="night-card" class="rail-step"><span>02</span> Night card</button>
       <button type="button" data-tab="bag" class="rail-step"><span>03</span> Check the bag</button>
-      <button type="button" data-tab="eval" class="rail-step"><span>04</span> Held-out eval</button>
     </nav>
-
-    <div id="demo-banner" class="demo-banner" hidden>
-      <strong id="demo-step">Judge demo</strong>
-      <span id="demo-note">Watching the sheet, the bag, and the refusals.</span>
-    </div>
 
     <main>
       <section id="sheet" class="stage">
         <div class="stage-copy">
           <h2>The sheet is the plan</h2>
-          <p>Use a sample, the camera, a photo, a PDF, or pasted text. A line without a name, a dose number, and a unit stays off the card.</p>
-        </div>
-        <div class="sample-row" role="group" aria-label="Sample sheets">
-          <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart sample</button>
-          <button type="button" data-photo="/fixtures/photos/heart-sheet.png">Heart sample photo</button>
-          <button type="button" data-sample="/fixtures/held-out/copd-night.txt">Held-out COPD</button>
-          <button type="button" data-sample="/fixtures/held-out/allergy-night.txt">Allergy sample</button>
-          <button type="button" data-sample="/fixtures/held-out/incomplete-dose.txt">Incomplete dose</button>
-          <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
-          <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
-          <button type="button" data-pdf="/fixtures/pdfs/heart-night.pdf">Heart sample PDF</button>
-          <button type="button" data-pdf="/fixtures/pdfs/heart-sheet-scan.pdf">Scanned heart PDF</button>
-          <button type="button" data-photo="/fixtures/photos/heart-sheet-tilted.png">Tilted heart photo</button>
-          <button type="button" data-photo="/fixtures/photos/heart-sheet-dim.png">Dim heart photo</button>
-          <button type="button" data-sample="/fixtures/held-out/brand-night.txt">Held-out brand names</button>
+          <p>Use the camera, a photo, a PDF, or pasted text. A line without a name, a dose number, and a unit stays off the card.</p>
         </div>
         <ol id="read-pipeline" class="pipeline">
           <li data-step="photo"><span>01</span> Photo or file</li>
@@ -70,7 +50,7 @@
           <div class="paper-panel">
             <div class="capture-row">
               <button type="button" id="camera-sheet" class="primary">Photograph the sheet</button>
-              <button type="button" id="camera-bottle">Photograph a bottle</button>
+              <button type="button" id="upload-sheet">Upload a sheet or PDF</button>
             </div>
             <label class="drop" id="sheet-drop">
               <input id="sheet-photo" type="file" accept="image/*,application/pdf" />
@@ -87,6 +67,24 @@
             <div class="actions">
               <button type="button" id="build-card" class="primary">Build night card</button>
             </div>
+            <details class="examples">
+              <summary>Example discharge sheets</summary>
+              <p class="example-note">These sheets are made up so the app can be tried without a real patient record.</p>
+              <div class="sample-row" role="group" aria-label="Example discharge sheets">
+                <button type="button" data-sample="/fixtures/tuned/heart-night.txt">Heart discharge sheet</button>
+                <button type="button" data-photo="/fixtures/photos/heart-sheet.png">Heart sheet photo</button>
+                <button type="button" data-photo="/fixtures/photos/heart-sheet-tilted.png">Tilted heart photo</button>
+                <button type="button" data-photo="/fixtures/photos/heart-sheet-dim.png">Dim heart photo</button>
+                <button type="button" data-pdf="/fixtures/pdfs/heart-night.pdf">Heart sheet PDF</button>
+                <button type="button" data-pdf="/fixtures/pdfs/heart-sheet-scan.pdf">Scanned heart PDF</button>
+                <button type="button" data-sample="/fixtures/held-out/copd-night.txt">COPD sheet</button>
+                <button type="button" data-sample="/fixtures/held-out/allergy-night.txt">Allergy sheet</button>
+                <button type="button" data-sample="/fixtures/held-out/brand-night.txt">Brand-name sheet</button>
+                <button type="button" data-sample="/fixtures/held-out/incomplete-dose.txt">Incomplete dose</button>
+                <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
+                <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
+              </div>
+            </details>
           </div>
           <aside class="rule-panel">
             <h3>What the code will not do</h3>
@@ -149,16 +147,14 @@
       <section id="bag" class="stage hidden">
         <div class="stage-copy">
           <h2>The bag is a claim</h2>
-          <p>Each bottle is compared with the sheet. A stopped medicine, a wrong dose, or an allergy match is named. Nothing is added.</p>
-        </div>
-        <div class="sample-row">
-          <button type="button" id="load-wrong-bag">Load the sample bag with a wrong dose</button>
-          <button type="button" id="load-bag-photos">Read the sample bottle photos</button>
-          <button type="button" id="load-bag-barcodes">Read the sample bottle barcodes</button>
-          <button type="button" id="load-label-conflict">Read the barcode that disagrees with the label</button>
+          <p>Photograph each bottle, upload a photo, or paste the label. A stopped medicine, a wrong dose, or an allergy match is named. Nothing is added.</p>
         </div>
         <div class="split">
           <div class="paper-panel">
+            <div class="capture-row">
+              <button type="button" id="camera-bottle" class="primary">Photograph a bottle</button>
+              <button type="button" id="upload-bottle">Upload a bottle photo</button>
+            </div>
             <label class="drop" id="bottle-drop">
               <input id="bottle-photo" type="file" accept="image/*" />
               <span class="drop-title">Drop or choose a bottle photo</span>
@@ -171,6 +167,16 @@
             <div class="actions">
               <button type="button" id="check-bag" class="primary">Check the bag</button>
             </div>
+            <details class="examples">
+              <summary>Example medicine bags</summary>
+              <p class="example-note">These bags are made up. They show a wrong dose, bottle photos, barcodes, and a label that disagrees with its barcode.</p>
+              <div class="sample-row">
+                <button type="button" id="load-wrong-bag">Wrong-dose bag</button>
+                <button type="button" id="load-bag-photos">Bottle photos</button>
+                <button type="button" id="load-bag-barcodes">Bottle barcodes</button>
+                <button type="button" id="load-label-conflict">Barcode that disagrees with the label</button>
+              </div>
+            </details>
           </div>
           <aside class="summary-panel" id="bag-summary" hidden></aside>
         </div>
@@ -180,10 +186,10 @@
 
       <section id="eval" class="stage hidden">
         <div class="stage-copy">
-          <h2>Held-out score</h2>
+          <h2>Accuracy score</h2>
           <p>These sheets were not used to write the parser. Invented medicines and invented doses must stay at zero.</p>
         </div>
-        <button type="button" id="run-eval" class="primary">Run eval</button>
+        <button type="button" id="run-eval" class="primary">Score the sheets</button>
         <div id="eval-grid" class="eval-grid"></div>
         <ul id="eval-failures"></ul>
       </section>
@@ -205,6 +211,7 @@
 
     <footer>
       <p>First Night quotes the sheet. It does not diagnose, change a dose, or replace the clinician.</p>
+      <button type="button" id="open-accuracy" data-tab="eval">Accuracy score</button>
     </footer>
     <script src="/app.js" type="module"></script>
   </body>
