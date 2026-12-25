@@ -90,7 +90,8 @@ The public app is https://first-night.vercel.app
 Tuned sheets: `fixtures/tuned`.
 Held-out sheets: `fixtures/held-out`.
 Challenge sheets: `fixtures/challenge`.
-`npm run eval` prints the score and exits non-zero if a medicine or dose was invented. The challenge sheets were added after the first parser.
+Unseen sheets: `fixtures/unseen`.
+`npm run eval` prints the score and exits non-zero if a medicine or dose was invented. The challenge sheets were added after the first parser. The unseen table is published with its failures left visible.
 
 ## Track
 

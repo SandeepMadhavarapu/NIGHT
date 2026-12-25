@@ -4,6 +4,8 @@ Track: AI for Social Good
 
 Live app: https://first-night.vercel.app
 
+A current 74-second demo film of the live app exists locally. It still needs a public YouTube or Vimeo link.
+
 ## Short description
 
 A family photographs the discharge sheet and the medicine bag. The sheet owns every dose. Code checks the bag. Nothing is guessed.
