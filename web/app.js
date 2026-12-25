@@ -361,25 +361,8 @@ async function buildCard() {
         ? `Night card built. One or more lines need a person to check them.${proofNote}`
         : `${data.result.reason}${proofNote}`;
   sheetStatus.className = `status ${status}`;
-  card.innerHTML = data.card
-    .map((item) => {
-      const chips = [
-        item.timing ? `<span class="time-chip">${escapeHtml(item.timing)}</span>` : "",
-      ].join("");
-      const dose = item.doseLabel ? `<strong class="dose-hero">${escapeHtml(item.doseLabel)}</strong>` : "";
-      const cite = item.citation
-        ? `<span class="cite">Sheet line ${item.citation.lineNumber}</span>`
-        : "";
-      const line = item.citation ? ` data-line="${item.citation.lineNumber}"` : "";
-      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${dose}${chips}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
-    })
-    .join("");
-  card.querySelectorAll("[data-line]").forEach((item) => {
-    item.addEventListener("click", () => {
-      selectedLine = Number(item.dataset.line);
-      highlightSheetLine(selectedLine);
-    });
-  });
+  renderCard(data.card);
+  document.querySelector("#card-language").value = "en";
   renderQuestions(currentQuestions);
   document.querySelector("#language-status").hidden = true;
   document.querySelector("#teachback-status").hidden = true;
@@ -646,14 +629,25 @@ async function changeCardLanguage() {
     ? "The translation changed a number, so the English card was kept."
     : "Quoted sheet lines stay in the sheet language. Headings follow the selected language. Dose numbers stay locked.";
   currentCard = data.items || currentCard;
-  card.innerHTML = currentCard
+  renderCard(currentCard);
+}
+
+function renderCard(items) {
+  card.innerHTML = items
     .map((item) => {
+      const chips = item.timing ? `<span class="time-chip">${escapeHtml(item.timing)}</span>` : "";
       const dose = item.doseLabel ? `<strong class="dose-hero">${escapeHtml(item.doseLabel)}</strong>` : "";
       const cite = item.citation ? `<span class="cite">Sheet line ${item.citation.lineNumber}</span>` : "";
       const line = item.citation ? ` data-line="${item.citation.lineNumber}"` : "";
-      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${dose}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
+      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${dose}${chips}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
     })
     .join("");
+  card.querySelectorAll("[data-line]").forEach((item) => {
+    item.addEventListener("click", () => {
+      selectedLine = Number(item.dataset.line);
+      highlightSheetLine(selectedLine);
+    });
+  });
 }
 
 async function checkTeachBack() {
