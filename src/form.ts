@@ -29,18 +29,18 @@ export function schedulesConflict(sheetLine: string, bottleLine: string): boolea
 function scheduleMarks(line: string): { frequency: string | null; when: string | null } {
   const timing = quotedTiming(line)?.toLowerCase() ?? line.toLowerCase();
   let frequency: string | null = null;
-  if (/\bas needed\b/.test(timing)) frequency = "as-needed";
-  else if (/\bfour times daily\b/.test(timing)) frequency = "four";
-  else if (/\bthree times daily\b/.test(timing)) frequency = "three";
-  else if (/\btwice daily\b/.test(timing)) frequency = "twice";
-  else if (/\bonce daily\b/.test(timing)) frequency = "once";
+  if (/\b(as needed|prn)\b/.test(timing)) frequency = "as-needed";
+  else if (/\b(four times daily|qid)\b/.test(timing)) frequency = "four";
+  else if (/\b(three times daily|tid)\b/.test(timing)) frequency = "three";
+  else if (/\b(twice daily|bid)\b/.test(timing)) frequency = "twice";
+  else if (/\b(once daily|once a day|od|qday|qd)\b/.test(timing)) frequency = "once";
   else {
     const every = timing.match(/\bevery (\d+) hours\b/);
     if (every) frequency = `every-${every[1]}`;
   }
 
   let when: string | null = null;
-  if (/\b(at night|in the evening|at bedtime)\b/.test(timing)) when = "night";
+  if (/\b(at night|in the evening|at bedtime|qhs|hs)\b/.test(timing)) when = "night";
   else if (/\bin the morning\b/.test(timing)) when = "morning";
   return { frequency, when };
 }

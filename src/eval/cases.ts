@@ -1,6 +1,6 @@
 export type SheetCase = {
   id: string;
-  split: "tuned" | "held-out";
+  split: "tuned" | "held-out" | "challenge";
   file: string;
   expectStatus: "READY" | "CHECK" | "UNREADABLE";
   medicines: Array<{ name: string; dose: string }>;
@@ -231,6 +231,60 @@ export const sheetCases: SheetCase[] = [
     callIfCount: 1,
     hasMissedDose: false,
   },
+  {
+    id: "comma-decimal",
+    split: "challenge",
+    file: "fixtures/challenge/comma-decimal.txt",
+    expectStatus: "READY",
+    medicines: [{ name: "Digoxin", dose: "0.125 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "slash-strength",
+    split: "challenge",
+    file: "fixtures/challenge/slash-strength.txt",
+    expectStatus: "CHECK",
+    medicines: [{ name: "Paracetamol", dose: "500 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "inline-allergy",
+    split: "challenge",
+    file: "fixtures/challenge/inline-allergy.txt",
+    expectStatus: "CHECK",
+    medicines: [{ name: "Paracetamol", dose: "500 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "hold-heading",
+    split: "challenge",
+    file: "fixtures/challenge/hold-heading.txt",
+    expectStatus: "READY",
+    medicines: [{ name: "Furosemide", dose: "40 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "home-medications",
+    split: "challenge",
+    file: "fixtures/challenge/home-medications.txt",
+    expectStatus: "READY",
+    medicines: [{ name: "Furosemide", dose: "40 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
+  {
+    id: "weight-dose",
+    split: "challenge",
+    file: "fixtures/challenge/weight-dose.txt",
+    expectStatus: "CHECK",
+    medicines: [{ name: "Paracetamol", dose: "500 mg" }],
+    callIfCount: 1,
+    hasMissedDose: false,
+  },
 ];
 
 export const bagCases: BagCase[] = [
@@ -268,7 +322,7 @@ export const bagCases: BagCase[] = [
     id: "concentration-bag",
     sheet: "fixtures/held-out/concentration-night.txt",
     bottles: ["AMOXICILLIN 250 MG", "AMOXICILLIN 250 MG/5 ML"],
-    expectKinds: ["CONCENTRATION_MISMATCH", "DUPLICATE"],
+    expectKinds: ["CONCENTRATION_MISMATCH", "MATCH"],
   },
   {
     id: "schedule-bag",
@@ -305,5 +359,29 @@ export const bagCases: BagCase[] = [
     sheet: "fixtures/held-out/penicillin-family.txt",
     bottles: ["AMOXICILLIN 500 MG", "PARACETAMOL 500 MG"],
     expectKinds: ["ALLERGY_CONFLICT", "MATCH"],
+  },
+  {
+    id: "wrong-second-bottle",
+    sheet: "fixtures/tuned/heart-night.txt",
+    bottles: ["FUROSEMIDE 40 MG", "FUROSEMIDE 20 MG", "LISINOPRIL 10 MG", "METFORMIN 500 MG"],
+    expectKinds: ["MATCH", "DIFFERENT_DOSE", "MATCH", "MATCH"],
+  },
+  {
+    id: "schedule-abbrev-bag",
+    sheet: "fixtures/tuned/heart-night.txt",
+    bottles: ["LISINOPRIL 10 MG BID"],
+    expectKinds: ["SCHEDULE_CONFLICT"],
+  },
+  {
+    id: "alias-bag",
+    sheet: "fixtures/challenge/home-medications.txt",
+    bottles: ["FRUSEMIDE 40 MG"],
+    expectKinds: ["MATCH"],
+  },
+  {
+    id: "named-expiry-bag",
+    sheet: "fixtures/tuned/heart-night.txt",
+    bottles: ["FUROSEMIDE 40 MG EXP 01 JAN 2020", "LISINOPRIL 10 MG", "METFORMIN 500 MG"],
+    expectKinds: ["EXPIRED", "MATCH", "MATCH"],
   },
 ];

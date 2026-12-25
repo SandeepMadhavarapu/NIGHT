@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { parseBottle } from "./bottle.ts";
 import { buildNightCard, cardQuotesOnlySheet } from "./card.ts";
+import { doseNumberOnLine, hasDoseRange, hasWeightDose, unitOnLine } from "./dose-scan.ts";
 import { dosesEqual } from "./normalize.ts";
 import { foodsConflict, routesConflict } from "./route.ts";
 import { formClass, quotedForm, schedulesConflict } from "./form.ts";
@@ -15,7 +16,7 @@ export type ProofCheck = {
 
 export type DecisionProof = {
   ok: boolean;
-  inventedDose: false;
+  inventedDose: boolean;
   sheetFingerprint: string;
   checks: ProofCheck[];
 };
@@ -58,15 +59,20 @@ export function proveSheet(text: string, result: SheetResult, card: NightCardIte
     });
     checks.push({
       id: `dose-on-line-${medicine.source.lineNumber}`,
-      ok: cited.includes(String(medicine.dose.value)),
-      detail: `${medicine.name} dose number appears on its cited line.`,
+      ok:
+        doseNumberOnLine(cited, medicine.dose.value) &&
+        unitOnLine(cited, medicine.dose.unit) &&
+        !hasDoseRange(cited) &&
+        !hasWeightDose(cited),
+      detail: `${medicine.name} dose number appears on its cited line as its own number.`,
     });
     if (medicine.concentration) {
-      const compactLine = cited.replace(/\s+/g, "");
-      const compactDose = `${medicine.dose.raw}/${medicine.concentration.raw}`.replace(/\s+/g, "");
+      const compactLine = cited.replace(/\s+/g, "").toLowerCase();
+      const compactDose = `${medicine.dose.value}${medicine.dose.unit}/${medicine.concentration.perValue}ml`;
+      const compactConcentration = `${medicine.concentration.perValue}ml`;
       checks.push({
         id: `concentration-on-line-${medicine.source.lineNumber}`,
-        ok: compactLine.includes(compactDose) || compactLine.includes(medicine.concentration.raw.replace(/\s+/g, "")),
+        ok: compactLine.includes(compactDose) || compactLine.includes(compactConcentration),
         detail: `${medicine.name} concentration appears on its cited line.`,
       });
     }
@@ -87,7 +93,7 @@ export function proveSheet(text: string, result: SheetResult, card: NightCardIte
 
 export function proveBag(plan: Plan, bottles: string[], verdicts: BagVerdict[]): DecisionProof {
   const checks: ProofCheck[] = [];
-  const bottleVerdicts = verdicts.filter((item) => item.kind !== "MISSING_FROM_BAG");
+  const bottleVerdicts = verdicts.filter((item) => item.kind !== "MISSING_FROM_BAG" && item.kind !== "LABEL_CONFLICT");
   checks.push({
     id: "one-verdict-per-bottle",
     ok: bottleVerdicts.length === bottles.length,
@@ -151,7 +157,7 @@ export function decideSheet(text: string): {
 function finish(fingerprint: string, checks: ProofCheck[]): DecisionProof {
   return {
     ok: checks.every((item) => item.ok),
-    inventedDose: false,
+    inventedDose: checks.some((item) => item.id.startsWith("dose-on-line-") && !item.ok),
     sheetFingerprint: fingerprint,
     checks,
   };

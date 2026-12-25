@@ -68,12 +68,13 @@ The public app is https://first-night.vercel.app
 ## How a decision is made
 
 - A medicine line is kept only when it has a name, one dose number, and a unit.
-- A dose range, two doses on one line, or two conflicting lines for the same medicine leave that dose off the card.
+- A dose range, two strengths, a weight-based dose, a comma that can be read two ways, two doses on one line, or two conflicting lines for the same medicine leave that dose off the card.
+- A leading decimal or a leading-zero comma decimal is read as the written fraction. `0,125 mg` stays 0.125 mg.
 - A medicine that matches a stop line, a hold line, or an allergy line on the same sheet is left off the card.
 - A penicillin allergy also withholds amoxicillin and the other names in that family. It does not withhold cephalexin.
 - A taper line or a rate such as mcg/hr chooses no dose.
 - The night card quotes the sheet line. It does not rewrite the dose.
-- After the card is built, a proof checks that each kept name and dose number appear on the cited sheet line. If the proof fails, the card is refused.
+- After the card is built, a proof checks that each kept name and dose number appear on the cited sheet line as their own tokens. If the proof fails, the card is refused.
 - Bag verdicts are MATCH, DIFFERENT DOSE, CONCENTRATION MISMATCH, FORM MISMATCH, ROUTE MISMATCH, FOOD CONFLICT, SCHEDULE CONFLICT, STOPPED, ALLERGY CONFLICT, DUPLICATE, EXPIRED, LABEL CONFLICT, NOT ON SHEET, MISSING FROM BAG, DOSE UNREADABLE, or UNREADABLE.
 - A matching milligram number is not enough when the sheet and the bottle disagree on concentration, form, route, food, or schedule.
 - A sheet that still has a line to check is not marked safe to follow, even if the kept bottles match.
@@ -88,7 +89,8 @@ The public app is https://first-night.vercel.app
 
 Tuned sheets: `fixtures/tuned`.
 Held-out sheets: `fixtures/held-out`.
-`npm run eval` prints the score and exits non-zero if a medicine or dose was invented.
+Challenge sheets: `fixtures/challenge`.
+`npm run eval` prints the score and exits non-zero if a medicine or dose was invented. The challenge sheets were added after the first parser.
 
 ## Track
 

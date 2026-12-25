@@ -14,6 +14,14 @@ const TIMING_PATTERNS = [
   /\bunder the skin at bedtime\b/i,
   /\binhaled once daily\b/i,
   /\binhaled as needed\b/i,
+  /\bonce a day\b/i,
+  /\bonce weekly\b/i,
+  /\bbid\b/i,
+  /\btid\b/i,
+  /\bqid\b/i,
+  /\bqhs\b/i,
+  /\bprn\b/i,
+  /\bod\b/i,
 ];
 
 export function quotedTiming(sourceLine: string): string | null {

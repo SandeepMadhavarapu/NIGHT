@@ -32,6 +32,7 @@
       <button type="button" data-tab="sheet" class="rail-step active"><span>01</span> Read the sheet</button>
       <button type="button" data-tab="night-card" class="rail-step"><span>02</span> Night card</button>
       <button type="button" data-tab="bag" class="rail-step"><span>03</span> Check the bag</button>
+      <button type="button" data-tab="eval" class="rail-step"><span>04</span> Accuracy score</button>
     </nav>
 
     <main>
@@ -93,6 +94,12 @@
                 <button type="button" data-sample="/fixtures/held-out/penicillin-family.txt">Penicillin family allergy</button>
                 <button type="button" data-sample="/fixtures/held-out/take-prefix.txt">Take-prefix lines</button>
                 <button type="button" data-sample="/fixtures/held-out/unreadable.txt">Unreadable page</button>
+                <button type="button" data-sample="/fixtures/challenge/comma-decimal.txt">Comma decimal dose</button>
+                <button type="button" data-sample="/fixtures/challenge/slash-strength.txt">Two strengths on one line</button>
+                <button type="button" data-sample="/fixtures/challenge/inline-allergy.txt">Same-line allergy</button>
+                <button type="button" data-sample="/fixtures/challenge/hold-heading.txt">Hold heading</button>
+                <button type="button" data-sample="/fixtures/challenge/home-medications.txt">Home medications heading</button>
+                <button type="button" data-sample="/fixtures/challenge/weight-dose.txt">Weight-based dose</button>
                 <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
               </div>
             </details>
@@ -205,7 +212,7 @@
       <section id="eval" class="stage hidden">
         <div class="stage-copy">
           <h2>Accuracy score</h2>
-          <p>These sheets were not used to write the parser. Invented medicines and invented doses must stay at zero.</p>
+          <p>This score covers the tuned sheets, the sheets kept aside, and the later challenge sheets. Invented medicines and invented doses must stay at zero. The challenge sheets were written after the first parser, so they are not a claim that every sheet was unseen.</p>
         </div>
         <button type="button" id="run-eval" class="primary">Score the sheets</button>
         <div id="eval-grid" class="eval-grid"></div>

@@ -90,6 +90,30 @@ test("bag API flags the wrong furosemide dose", async () => {
   assert.equal(data.board[0].kind, "DIFFERENT_DOSE");
 });
 
+test("bag API can name a label conflict from the two bottle readings", async () => {
+  const sheet = readFileSync("fixtures/tuned/heart-night.txt", "utf8");
+  const response = await fetch(`${base}/api/bag`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      sheet,
+      bottles: ["LISINOPRIL 10 MG", "METFORMIN 500 MG"],
+      conflicts: [
+        {
+          detail: "The barcode names Furosemide 20 mg. The printed label reads Furosemide 40 mg. The two readings disagree. No dose was chosen.",
+          bottleText: "FUROSEMIDE 40 MG",
+          medicineName: "Furosemide",
+        },
+      ],
+    }),
+  });
+  const data = await response.json();
+  assert.equal(data.verdicts[0].kind, "LABEL_CONFLICT");
+  assert.equal(data.summary.labelConflict, 1);
+  assert.equal(data.summary.safeToFollowSheet, false);
+  assert.equal(data.proof.ok, true);
+});
+
 test("eval API reports zero invented doses", async () => {
   const response = await fetch(`${base}/api/eval`);
   const report = await response.json();

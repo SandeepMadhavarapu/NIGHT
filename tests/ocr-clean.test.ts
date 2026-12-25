@@ -7,6 +7,9 @@ test("OCR repair joins a split unit and does not invent a dose", () => {
   const cleaned = repairOcrText("Furosemide 40 m g once daily");
   assert.equal(cleaned, "Furosemide 40 mg once daily");
   assert.equal(cleaned.includes("80"), false);
+  assert.equal(repairOcrText("Digoxin 0,125 mg"), "Digoxin 0.125 mg");
+  assert.equal(repairOcrText("Digoxin .125 mg"), "Digoxin 0.125 mg");
+  assert.equal(repairOcrText("Furosemide 20/40 mg"), "Furosemide 20/40 mg");
 });
 
 test("timing is copied only when the phrase is on the line", () => {

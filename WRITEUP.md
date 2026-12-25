@@ -9,7 +9,8 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 ## What the code owns
 
 - A medicine line is kept only when it has a name, one dose number, and a unit.
-- A dose range, two doses on one line, or two conflicting doses for the same medicine are refused. No dose is chosen.
+- A dose range, two strengths, a weight-based dose, or a comma that can be read two ways is refused. No dose is chosen.
+- `0,125 mg` and `.125 mg` stay 0.125 mg. The proof checks that the kept number is its own token on the line.
 - A medicine that matches a stop line, a hold line, or an allergy line on the same sheet is left off the card.
 - A penicillin allergy also withholds amoxicillin and the other names in that family. Cephalexin is not treated as penicillin.
 - A taper line or a rate such as mcg/hr chooses no dose.
@@ -37,7 +38,7 @@ OCR, PDF text, barcodes, and the camera may read. Code decides. The model is not
 
 ## Eval
 
-Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-out` and were not used to write the parser.
+Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-out`. Challenge sheets live in `fixtures/challenge`. The score is the result on those scored sheets. The challenge sheets were written after the first parser. The score is not a claim that every later sheet was unseen.
 
 `npm run eval` scores status, exact medicines, call-if counts, missed-dose presence, card citations, sheet proofs, and bag verdicts. Invented medicines and invented doses must be 0.
 

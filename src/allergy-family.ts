@@ -16,12 +16,13 @@ const FAMILIES: Family[] = [
       "flucloxacillin",
       "phenoxymethylpenicillin",
       "co amoxiclav",
+      "amoxicillin clavulanate",
       "augmentin",
     ],
   },
   {
-    names: ["nsaid", "nsaids"],
-    members: ["ibuprofen", "naproxen", "diclofenac"],
+    names: ["nsaid", "nsaids", "aspirin", "asa", "acetylsalicylic acid"],
+    members: ["ibuprofen", "naproxen", "diclofenac", "aspirin", "asa"],
   },
   {
     names: ["sulfa", "sulpha", "sulfonamide", "sulfonamides"],
@@ -41,7 +42,11 @@ function familyKeys(name: string): string[] {
   const canon = canonicalName(name);
   const keys = new Set<string>([canon, normalizeName(name)]);
   for (const family of FAMILIES) {
-    if (family.members.includes(canon) || family.names.includes(canon)) {
+    const hit =
+      family.members.includes(canon) ||
+      family.names.includes(canon) ||
+      family.members.some((member) => canon === member || canon.startsWith(`${member} `) || canon.endsWith(` ${member}`) || canon.includes(` ${member} `));
+    if (hit) {
       for (const item of family.names) keys.add(item);
       for (const item of family.members) keys.add(item);
     }

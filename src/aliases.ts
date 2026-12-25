@@ -2,12 +2,20 @@ import { normalizeName } from "./normalize.ts";
 
 const ALIASES: Record<string, string> = {
   lasix: "furosemide",
+  frusemide: "furosemide",
   glucophage: "metformin",
   ventolin: "salbutamol",
+  albuterol: "salbutamol",
+  tylenol: "paracetamol",
+  acetaminophen: "paracetamol",
+  nitroglycerin: "glyceryl trinitrate",
+  gtn: "glyceryl trinitrate",
 };
 
+const FORM_SUFFIX = /\b(sr|xr|xl|er|cr|ec|la|sr tablet|extended release)\b/g;
+
 export function canonicalName(name: string): string {
-  const key = normalizeName(name);
+  const key = normalizeName(name).replace(FORM_SUFFIX, " ").replace(/\s+/g, " ").trim();
   return ALIASES[key] ?? key;
 }
 

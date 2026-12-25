@@ -12,6 +12,8 @@ export function repairOcrText(text: string): string {
         .replace(/\b(\d+(?:\.\d+)?)\s*mc g\b/gi, "$1 mcg")
         .replace(/\b(\d+(?:\.\d+)?)\s*rng\b/gi, "$1 mg")
         .replace(/\b(\d+(?:\.\d+)?)\s*mq\b/gi, "$1 mg")
+        .replace(/\b0,(\d+)\b/g, "0.$1")
+        .replace(/(^|[^\d.])\.(\d+)\b/g, "$10.$2")
         .trimEnd(),
     )
     .join("\n")

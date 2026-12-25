@@ -142,7 +142,7 @@ button.ghost { background: transparent; }
   top: 0;
   z-index: 6;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   width: min(1120px, calc(100% - 40px));
   margin: -28px auto 0;

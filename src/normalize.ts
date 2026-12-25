@@ -17,6 +17,9 @@ const UNIT_MAP: Record<string, DoseUnit> = {
   unit: "unit",
   units: "unit",
   iu: "unit",
+  u: "unit",
+  "international unit": "unit",
+  "international units": "unit",
 };
 
 type DoseUnit = "mg" | "mcg" | "g" | "ml" | "unit";
@@ -35,7 +38,10 @@ export function normalizeName(value: string): string {
 export function parseDose(value: number, unitRaw: string): { value: number; unit: DoseUnit; raw: string } | null {
   const unit = UNIT_MAP[unitRaw.toLowerCase()];
   if (!unit || !Number.isFinite(value) || value <= 0) return null;
-  return { value, unit, raw: `${trimNumber(value)} ${unit}` };
+  const lower = unitRaw.toLowerCase();
+  const written =
+    lower === "iu" ? "IU" : lower === "u" ? "U" : lower.startsWith("international") ? unitRaw : unit;
+  return { value, unit, raw: `${trimNumber(value)} ${written}` };
 }
 
 export function dosesEqual(

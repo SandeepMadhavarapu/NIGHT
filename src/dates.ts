@@ -34,7 +34,6 @@ export function parseSheetDate(text: string): CitedLine | null {
     const line = collapseSpace(lines[index] ?? "");
     const match = line.match(/^date\s*:\s*(.+)$/i);
     if (!match) continue;
-    if (!parseFlexibleDate(match[1] ?? "")) continue;
     return { text: line, lineNumber: index + 1 };
   }
   return null;
@@ -50,17 +49,32 @@ export function parseFlexibleDate(value: string): Date | null {
     if (month === undefined) return null;
     return utcDate(Number(named[3]), month, Number(named[1]));
   }
+  const slash = text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+  if (slash) {
+    const first = Number(slash[1]);
+    const second = Number(slash[2]);
+    const year = Number(slash[3]);
+    if (first > 12 && second <= 12) return utcDate(year, second - 1, first);
+    if (second > 12 && first <= 12) return utcDate(year, first - 1, second);
+  }
   return null;
 }
 
 export function parseExpiry(text: string): Date | null {
-  const match = collapseSpace(text).match(/\b(?:exp(?:iry|ires)?|use by)\s*[:\-]?\s*(\d{1,2})[\/\-](\d{4}|\d{2})\b/i);
-  if (!match) return null;
-  const month = Number(match[1]);
-  let year = Number(match[2]);
-  if (year < 100) year += 2000;
-  if (month < 1 || month > 12) return null;
-  return endOfMonth(year, month - 1);
+  const textLine = collapseSpace(text);
+  const numeric = textLine.match(/\b(?:exp(?:iry|ires)?|use by)\s*[:\-]?\s*(\d{1,2})[\/\-](\d{4}|\d{2})\b/i);
+  if (numeric) {
+    const month = Number(numeric[1]);
+    let year = Number(numeric[2]);
+    if (year < 100) year += 2000;
+    if (month < 1 || month > 12) return null;
+    return endOfMonth(year, month - 1);
+  }
+  const named = textLine.match(/\b(?:exp(?:iry|ires)?|use by)\s*[:\-]?\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/i);
+  if (!named) return null;
+  const month = MONTHS[named[2]?.toLowerCase() ?? ""];
+  if (month === undefined) return null;
+  return utcDate(Number(named[3]), month, Number(named[1]));
 }
 
 export function isExpired(expiry: Date, sheetDate: Date): boolean {

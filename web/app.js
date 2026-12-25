@@ -335,7 +335,12 @@ async function buildCard() {
   currentCard = data.card;
   currentSpoken = data.spoken || spokenFromCard(data.card);
   currentResult = data.result;
-  const proofNote = data.proof?.ok ? " Proof: every kept dose is on the sheet." : " Proof failed. No dose was kept.";
+  const keptDose = (data.card || []).some((item) => item.doseLabel);
+  const proofNote = !data.proof?.ok
+    ? " Proof failed. No dose was kept."
+    : keptDose
+      ? " Proof: every kept dose is on the sheet."
+      : " No dose was kept.";
   sheetStatus.textContent =
     status === "READY"
       ? `Night card built from the sheet.${proofNote}`
@@ -454,7 +459,15 @@ async function checkBag() {
   const response = await fetch("/api/bag", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sheet, bottles }),
+    body: JSON.stringify({
+      sheet,
+      bottles,
+      conflicts: pendingConflicts.map((item) => ({
+        detail: item.detail,
+        bottleText: item.ocrText || item.bottleText || "",
+        medicineName: item.product?.name ?? null,
+      })),
+    }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -464,11 +477,16 @@ async function checkBag() {
     return;
   }
   currentReceipt = data.receipt;
-  const conflictVerdicts = pendingConflicts.map(conflictBoardRow);
-  const allVerdicts = [...conflictVerdicts, ...data.verdicts];
+  const conflictVerdicts = (data.verdicts || []).filter((item) => item.kind === "LABEL_CONFLICT");
+  const bottleVerdicts = (data.verdicts || []).filter((item) => item.kind !== "LABEL_CONFLICT");
   renderSummary(data.summary, conflictVerdicts.length);
-  renderBoard(data.board || boardFromVerdicts(data.verdicts), conflictVerdicts);
-  verdicts.innerHTML = allVerdicts
+  renderBoard(data.board || boardFromVerdicts(bottleVerdicts), conflictVerdicts.map((item) => ({
+    ...item,
+    sheetDose: item.sheetLine?.text ?? "No dose chosen",
+    sheetText: item.sheetLine?.text ?? "The barcode and the printed label disagree.",
+    bagText: item.bottleText,
+  })));
+  verdicts.innerHTML = data.verdicts
     .map((item) => {
       const citeLine = typeof item.sheetLine === "number" ? item.sheetLine : item.sheetLine?.lineNumber;
       const citeText = typeof item.sheetLine === "number" ? item.sheetText : item.sheetLine?.text;
@@ -643,7 +661,17 @@ function closeCamera() {
 }
 
 function namesClose(left, right) {
-  const aliases = { lasix: "furosemide", glucophage: "metformin", ventolin: "salbutamol" };
+  const aliases = {
+    lasix: "furosemide",
+    frusemide: "furosemide",
+    glucophage: "metformin",
+    ventolin: "salbutamol",
+    albuterol: "salbutamol",
+    tylenol: "paracetamol",
+    acetaminophen: "paracetamol",
+    nitroglycerin: "glyceryltrinitrate",
+    gtn: "glyceryltrinitrate",
+  };
   const norm = (value) => String(value || "").toLowerCase().replace(/[^a-z]/g, "");
   const a = aliases[norm(left)] || norm(left);
   const b = aliases[norm(right)] || norm(right);

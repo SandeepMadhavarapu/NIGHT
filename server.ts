@@ -14,7 +14,10 @@ import { spokenCard } from "./src/spoken.ts";
 const root = process.cwd();
 const web = join(root, "web");
 const port = Number(process.env.PORT ?? 4177);
-const MAX_BODY = 8 * 1024 * 1024;
+const MAX_BODY = 4 * 1024 * 1024;
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT = 30;
+const rateHits = new Map<string, number[]>();
 
 const types: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -64,6 +67,20 @@ export function createApp(): Server {
         return;
       }
       const verdicts = checkBag(decided.result.plan, bottles);
+      const conflicts = Array.isArray(body.conflicts) ? body.conflicts.slice(0, 20) : [];
+      for (const raw of conflicts) {
+        if (!raw || typeof raw !== "object") continue;
+        const item = raw as Record<string, unknown>;
+        const detail = String(item.detail ?? "").slice(0, 500);
+        if (!detail) continue;
+        verdicts.unshift({
+          kind: "LABEL_CONFLICT",
+          bottleText: String(item.bottleText ?? "").slice(0, 500),
+          medicineName: item.medicineName == null ? null : String(item.medicineName).slice(0, 120),
+          sheetLine: null,
+          detail,
+        });
+      }
       const bagProof = proveBag(decided.result.plan, bottles, verdicts);
       const proof = {
         ...decided.proof,
@@ -82,6 +99,10 @@ export function createApp(): Server {
     }
 
     if (req.method === "POST" && url.pathname === "/api/ocr") {
+      if (!allowRequest(req)) {
+        json(res, { error: "Too many reads were sent. Wait a minute and try again." }, 429);
+        return;
+      }
       const body = await readBody(req);
       const imageBase64 = String(body.imageBase64 ?? "");
       if (!imageBase64) {
@@ -95,6 +116,10 @@ export function createApp(): Server {
     }
 
     if (req.method === "POST" && url.pathname === "/api/pdf") {
+      if (!allowRequest(req)) {
+        json(res, { error: "Too many reads were sent. Wait a minute and try again." }, 429);
+        return;
+      }
       const body = await readBody(req);
       const pdfBase64 = String(body.pdfBase64 ?? "");
       if (!pdfBase64) {
@@ -107,6 +132,10 @@ export function createApp(): Server {
     }
 
     if (req.method === "POST" && url.pathname === "/api/bottle-photo") {
+      if (!allowRequest(req)) {
+        json(res, { error: "Too many reads were sent. Wait a minute and try again." }, 429);
+        return;
+      }
       const body = await readBody(req);
       const imageBase64 = String(body.imageBase64 ?? "");
       if (!imageBase64) {
@@ -137,12 +166,16 @@ export function createApp(): Server {
       ok: true,
       inventedDose: false,
       rule: "The discharge sheet owns every dose.",
-      proof: "Every kept dose must appear on its sheet line.",
+      proof: "Every kept dose must appear on its sheet line as its own number.",
     });
     return;
   }
 
   if (req.method === "GET" && url.pathname === "/api/eval") {
+    if (!allowRequest(req)) {
+      json(res, { error: "Too many reads were sent. Wait a minute and try again." }, 429);
+      return;
+    }
     json(res, runEval(root));
     return;
   }
@@ -179,6 +212,19 @@ if (!process.env.VERCEL && (invoked.endsWith("server.ts") || invoked.endsWith("s
   app.listen(port, "0.0.0.0", () => {
     console.log(`First Night listening on http://127.0.0.1:${port}`);
   });
+}
+
+function allowRequest(req: import("node:http").IncomingMessage): boolean {
+  const key = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "local").split(",")[0]?.trim() || "local";
+  const now = Date.now();
+  const recent = (rateHits.get(key) ?? []).filter((stamp) => now - stamp < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT) {
+    rateHits.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  rateHits.set(key, recent);
+  return true;
 }
 
 function json(res: import("node:http").ServerResponse, body: unknown, status = 200) {

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkBag, summarizeBag } from "../bag.ts";
+import { doseNumberOnLine } from "../dose-scan.ts";
 import { cardQuotesOnlySheet } from "../card.ts";
 import { decideSheet, proveBag } from "../proof.ts";
 import { bagCases, sheetCases } from "./cases.ts";
@@ -87,7 +88,7 @@ export function runEval(root = process.cwd()): EvalReport {
         report.inventedDoses += 1;
         report.failures.push(`${item.id}: dose ${medicine.dose.raw} does not match ${expected.dose}`);
       }
-      if (!medicine.source.text.includes(medicine.dose.raw.split(" ")[0])) {
+      if (!doseNumberOnLine(medicine.source.text, medicine.dose.value)) {
         report.inventedDoses += 1;
         report.failures.push(`${item.id}: dose number is not on the source line`);
       }

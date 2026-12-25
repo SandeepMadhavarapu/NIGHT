@@ -1,3 +1,4 @@
+import { doseNumberOnLine } from "./dose-scan.ts";
 import type { NightCardItem, Plan, SheetResult } from "./types.ts";
 
 export function buildNightCard(result: SheetResult): NightCardItem[] {
@@ -65,7 +66,7 @@ export function buildNightCard(result: SheetResult): NightCardItem[] {
       body: medicine.source.text,
       citation: medicine.source,
       timing: medicine.timing,
-      doseLabel: medicine.source.text.includes(String(medicine.dose.value))
+      doseLabel: doseNumberOnLine(medicine.source.text, medicine.dose.value)
         ? medicine.concentration
           ? `${medicine.dose.raw}/${medicine.concentration.raw}`
           : medicine.dose.raw
@@ -154,10 +155,15 @@ export function cardQuotesOnlySheet(result: SheetResult, card: NightCardItem[]):
     if (item.timing && item.citation && !item.citation.text.toLowerCase().includes(item.timing.toLowerCase())) {
       return false;
     }
-    if (item.doseLabel && item.citation && !item.citation.text.includes(item.doseLabel.split(" ")[0])) {
+    if (item.doseLabel && item.citation && !doseNumberOnLine(item.citation.text, Number(item.doseLabel.split(" ")[0]))) {
       return false;
     }
-    if (item.doseLabel?.includes("/") && item.citation && !item.citation.text.replace(/\s+/g, "").includes(item.doseLabel.replace(/\s+/g, ""))) {
+    if (
+      item.doseLabel?.includes("/") &&
+      item.citation &&
+      !item.citation.text.replace(/\s+/g, "").toLowerCase().includes(item.doseLabel.replace(/\s+/g, "").toLowerCase()) &&
+      !/\/\s*\d+(?:\.\d+)?\s*ml\b/i.test(item.citation.text)
+    ) {
       return false;
     }
     if (!item.citation) {

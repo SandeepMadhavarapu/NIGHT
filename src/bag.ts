@@ -10,6 +10,7 @@ import type { BagSummary, BagVerdict, Concentration, Plan } from "./types.ts";
 export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   const verdicts: BagVerdict[] = [];
   const seen = new Set<string>();
+  const found = new Set<string>();
 
   for (const bottleText of bottleTexts) {
     const parsed = parseBottle(bottleText);
@@ -24,42 +25,57 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
-    const allergy = allergyLineFor(plan, parsed.name);
+    const bottleName = resolveBottleName(plan, parsed.name);
+    const allergy = allergyLineFor(plan, bottleName);
     if (allergy) {
       verdicts.push({
         kind: "ALLERGY_CONFLICT",
         bottleText,
-        medicineName: parsed.name,
+        medicineName: bottleName,
         sheetLine: allergy,
-        detail: `${parsed.name} matches an allergy line on the sheet. Do not treat this bottle as a planned medicine.`,
+        detail: `${bottleName} matches an allergy line on the sheet. Do not treat this bottle as a planned medicine.`,
       });
       continue;
     }
 
-    const stopped = stoppedLineFor(plan, parsed.name);
+    const stopped = stoppedLineFor(plan, bottleName);
     if (stopped) {
       verdicts.push({
         kind: "STOPPED",
         bottleText,
-        medicineName: parsed.name,
+        medicineName: bottleName,
         sheetLine: stopped,
-        detail: `${parsed.name} is listed under stop on the discharge sheet.`,
+        detail: `${bottleName} is listed under stop on the discharge sheet.`,
       });
       continue;
     }
 
-    const medicine = medicineOnSheet(plan, parsed.name);
+    const medicine = medicineOnSheet(plan, bottleName);
     const sheetDate = plan.sheetDate ? parseFlexibleDate(plan.sheetDate.text.replace(/^date\s*:\s*/i, "")) : null;
     const expiry = parseExpiry(bottleText);
+    if (expiry && plan.sheetDate && !sheetDate) {
+      verdicts.push({
+        kind: "UNREADABLE",
+        bottleText,
+        medicineName: medicine?.name ?? bottleName,
+        sheetLine: medicine?.source ?? plan.sheetDate,
+        detail: "The sheet date could not be read, so the bottle expiry was not checked. No dose was chosen.",
+      });
+      if (medicine) found.add(canonicalName(medicine.name));
+      continue;
+    }
     if (sheetDate && expiry && isExpired(expiry, sheetDate)) {
       verdicts.push({
         kind: "EXPIRED",
         bottleText,
-        medicineName: medicine?.name ?? parsed.name,
-        sheetLine: medicine?.source ?? plan.sheetDate,
+        medicineName: medicine?.name ?? bottleName,
+        sheetLine: medicine?.source ?? null,
         detail: `The bottle expiry is before the sheet date. The sheet line is shown. No replacement dose was chosen.`,
       });
-      if (medicine) seen.add(canonicalName(medicine.name));
+      if (medicine) {
+        seen.add(canonicalName(medicine.name));
+        found.add(canonicalName(medicine.name));
+      }
       continue;
     }
 
@@ -67,25 +83,16 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       verdicts.push({
         kind: "NOT_ON_SHEET",
         bottleText,
-        medicineName: parsed.name,
+        medicineName: bottleName,
         sheetLine: null,
-        detail: `${parsed.name} is not named on the discharge sheet.`,
+        detail: `${bottleName} is not named on the discharge sheet.`,
       });
       continue;
     }
 
     const key = canonicalName(medicine.name);
-    if (seen.has(key)) {
-      verdicts.push({
-        kind: "DUPLICATE",
-        bottleText,
-        medicineName: medicine.name,
-        sheetLine: medicine.source,
-        detail: `${medicine.name} already appeared in this bag check. The sheet line is shown again. No extra dose was added.`,
-      });
-      continue;
-    }
-    seen.add(key);
+    const alreadyMatched = seen.has(key);
+    found.add(key);
 
     if (parsed.ambiguousDose || !parsed.dose) {
       verdicts.push({
@@ -173,6 +180,18 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
+    if (alreadyMatched) {
+      verdicts.push({
+        kind: "DUPLICATE",
+        bottleText,
+        medicineName: medicine.name,
+        sheetLine: medicine.source,
+        detail: `${medicine.name} already appeared in this bag check. The sheet line is shown again. No extra dose was added.`,
+      });
+      continue;
+    }
+    seen.add(key);
+
     verdicts.push({
       kind: "MATCH",
       bottleText,
@@ -183,7 +202,7 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
   }
 
   for (const medicine of plan.medicines) {
-    if (!seen.has(canonicalName(medicine.name))) {
+    if (!found.has(canonicalName(medicine.name))) {
       verdicts.push({
         kind: "MISSING_FROM_BAG",
         bottleText: "",
@@ -242,6 +261,20 @@ export function summarizeBag(
     summary.foodConflict === 0 &&
     summary.match > 0;
   return summary;
+}
+
+function resolveBottleName(plan: Plan, parsedName: string): string {
+  if (medicineOnSheet(plan, parsedName) || allergyLineFor(plan, parsedName) || stoppedLineFor(plan, parsedName)) {
+    return parsedName;
+  }
+  const words = parsedName.split(/\s+/).filter(Boolean);
+  for (let index = 1; index < words.length; index += 1) {
+    const candidate = words.slice(index).join(" ");
+    if (medicineOnSheet(plan, candidate) || allergyLineFor(plan, candidate) || stoppedLineFor(plan, candidate)) {
+      return candidate;
+    }
+  }
+  return parsedName;
 }
 
 function normalizeForm(form: string | null): string | null {

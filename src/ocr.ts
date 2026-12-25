@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseBottle } from "./bottle.ts";
 import { repairOcrText } from "./ocr-clean.ts";
 import { preprocessPhoto } from "./preprocess.ts";
-import { parseSheet } from "./sheet.ts";
+import { decideSheet } from "./proof.ts";
 
 const besideSource = join(dirname(fileURLToPath(import.meta.url)), "..", "tessdata");
 const tessdata = existsSync(join(besideSource, "eng.traineddata")) ? besideSource : join(process.cwd(), "tessdata");
@@ -44,7 +44,7 @@ async function recognize(worker: Worker, image: Buffer): Promise<{ text: string;
 }
 
 function scoreRead(photo: { text: string; confidence: number }): number {
-  const sheet = parseSheet(photo.text);
+  const sheet = decideSheet(photo.text).result;
   const bottle = parseBottle(photo.text.replace(/\s+/g, " "));
   let score = photo.confidence + Math.min(photo.text.length, 240);
   if (sheet.status === "READY") score += 1000 + sheet.plan.medicines.length * 20;

@@ -10,7 +10,7 @@ export type DecisionReceipt = {
   refusedLines: Array<{ lineNumber: number; text: string; reason: string }>;
   bag: Array<{ kind: string; detail: string; lineNumber: number | null }>;
   summary: BagSummary | null;
-  inventedDose: false;
+  inventedDose: boolean;
 };
 
 export function buildReceipt(
@@ -41,6 +41,6 @@ export function buildReceipt(
       lineNumber: item.sheetLine?.lineNumber ?? null,
     })),
     summary,
-    inventedDose: false,
+    inventedDose: proof?.inventedDose ?? false,
   };
 }

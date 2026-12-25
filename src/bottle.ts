@@ -1,10 +1,13 @@
-import { distinctDoseKeys, findDoseHits, hasDoseRange } from "./dose-scan.ts";
+import { UNIT, distinctDoseKeys, findDoseHits, hasDoseRange } from "./dose-scan.ts";
 import { quotedForm } from "./form.ts";
 import { collapseSpace } from "./normalize.ts";
 import type { BottleClaim } from "./types.ts";
 
 const NAME_BEFORE_DOSE =
-  /\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+\d+(?:\.\d+)?\s*(?:mg|mcg|ug|g|ml|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?)\b/i;
+  new RegExp(
+    String.raw`\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+\d+(?:\.\d+)?\s*(?:${UNIT})\b`,
+    "i",
+  );
 
 const SKIP_NAME = /^(take|tablet|tablets|capsule|capsules|the|and|for|with|exp|use)$/i;
 
