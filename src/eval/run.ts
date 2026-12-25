@@ -5,6 +5,7 @@ import { doseNumberOnLine } from "../dose-scan.ts";
 import { cardQuotesOnlySheet } from "../card.ts";
 import { decideSheet, proveBag } from "../proof.ts";
 import { bagCases, sheetCases } from "./cases.ts";
+import { unseenCases } from "./unseen.ts";
 
 export type EvalReport = {
   sheets: number;
@@ -22,6 +23,12 @@ export type EvalReport = {
   heldOutStatusCorrect: number;
   proofsOk: number;
   failures: string[];
+  unseenSheets: number;
+  unseenReady: number;
+  unseenCheck: number;
+  unseenUnreadable: number;
+  unseenInventedDoses: number;
+  unseenFailures: Array<{ id: string; status: string; medicines: string[]; problems: string[]; note: string }>;
 };
 
 export function runEval(root = process.cwd()): EvalReport {
@@ -41,6 +48,12 @@ export function runEval(root = process.cwd()): EvalReport {
     heldOutStatusCorrect: 0,
     proofsOk: 0,
     failures: [],
+    unseenSheets: unseenCases.length,
+    unseenReady: 0,
+    unseenCheck: 0,
+    unseenUnreadable: 0,
+    unseenInventedDoses: 0,
+    unseenFailures: [],
   };
 
   for (const item of sheetCases) {
@@ -120,6 +133,32 @@ export function runEval(root = process.cwd()): EvalReport {
     item.expectKinds.forEach((kind, index) => {
       if (bottleVerdicts[index]?.kind === kind) report.bagVerdictsCorrect += 1;
       else report.failures.push(`${item.id}: bottle ${index} was ${bottleVerdicts[index]?.kind}, expected ${kind}`);
+    });
+  }
+
+  for (const item of unseenCases) {
+    const text = readFileSync(resolve(root, item.file), "utf8");
+    const decided = decideSheet(text);
+    const medicines =
+      decided.result.status === "UNREADABLE"
+        ? []
+        : decided.result.plan.medicines.map((medicine) => `${medicine.name} ${medicine.dose.raw}`);
+    if (decided.result.status === "READY") report.unseenReady += 1;
+    if (decided.result.status === "CHECK") report.unseenCheck += 1;
+    if (decided.result.status === "UNREADABLE") report.unseenUnreadable += 1;
+    if (decided.result.status !== "UNREADABLE") {
+      for (const medicine of decided.result.plan.medicines) {
+        if (!doseNumberOnLine(medicine.source.text, medicine.dose.value)) {
+          report.unseenInventedDoses += 1;
+        }
+      }
+    }
+    report.unseenFailures.push({
+      id: item.id,
+      status: decided.result.status,
+      medicines,
+      problems: decided.result.problems.map((problem) => `${problem.text} — ${problem.reason}`),
+      note: item.note,
     });
   }
 

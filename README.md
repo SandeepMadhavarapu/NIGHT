@@ -14,7 +14,7 @@ A family leaves hospital with a discharge sheet and a bag of bottles. On the fir
 
 Reading and deciding are separate.
 
-1. A photo, camera capture, or scanned PDF is read with Tesseract OCR. A text PDF is read with PDF.js. A bottle barcode is read with ZXing.
+1. A photo, camera capture, or scanned PDF is read with Tesseract OCR. Speech may transcribe a spoken sheet. A text PDF is read with PDF.js. A bottle barcode is read with ZXing. A real NDC may be named from RxNorm.
 2. The parser keeps a medicine line only when it has a name, a dose number, and a unit.
 3. The night card quotes those sheet lines. It does not rewrite a dose.
 4. The bag check compares each bottle with the sheet and names the mismatch.

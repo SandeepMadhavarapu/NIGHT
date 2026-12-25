@@ -5,7 +5,7 @@ import type { BottleClaim } from "./types.ts";
 
 const NAME_BEFORE_DOSE =
   new RegExp(
-    String.raw`\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+\d+(?:\.\d+)?\s*(?:${UNIT})\b`,
+    String.raw`\b([A-Za-z][A-Za-z0-9-]{2,}(?:\s+[A-Za-z][A-Za-z0-9-]{1,}){0,3})\s+\d+(?:\.\d+)?\s*(?:${UNIT}\b|%)`,
     "i",
   );
 

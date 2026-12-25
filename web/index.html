@@ -67,7 +67,9 @@
             </label>
             <div class="actions">
               <button type="button" id="build-card" class="primary">Build night card</button>
+              <button type="button" id="speak-sheet">Speak the sheet</button>
             </div>
+            <p id="speech-status" class="meta" hidden></p>
             <details class="examples">
               <summary>Example discharge sheets</summary>
               <p class="example-note">These sheets are made up so the app can be tried without a real patient record.</p>
@@ -100,6 +102,8 @@
                 <button type="button" data-sample="/fixtures/challenge/hold-heading.txt">Hold heading</button>
                 <button type="button" data-sample="/fixtures/challenge/home-medications.txt">Home medications heading</button>
                 <button type="button" data-sample="/fixtures/challenge/weight-dose.txt">Weight-based dose</button>
+                <button type="button" data-sample="/fixtures/unseen/percent-cream.txt">Percent cream</button>
+                <button type="button" data-sample="/fixtures/unseen/puff-only.txt">Puff-only line</button>
                 <button type="button" data-photo="/fixtures/photos/unreadable-sheet.png">Unreadable photo</button>
               </div>
             </details>
@@ -118,8 +122,10 @@
               <li>Treat a bottle as the plan</li>
               <li>Let a barcode or PDF choose a dose</li>
               <li>Pick a side when a barcode and a label disagree</li>
+              <li>Convert a puff or a percent into milligrams</li>
+              <li>Mark a teach-back understood when a quoted fact is missing</li>
             </ul>
-            <p class="ai-note">Tesseract OCR, PDF.js, and a barcode reader may read. The parser copies sheet lines. No model writes a dose.</p>
+            <p class="ai-note">Tesseract OCR, PDF.js, speech recognition, and a barcode reader may transcribe. RxNorm may name an ingredient. The parser copies sheet lines. No model writes a dose.</p>
           </aside>
         </div>
       </section>
@@ -156,11 +162,33 @@
               <button type="button" id="stop-read">Stop reading</button>
               <button type="button" data-tab="bag">Check the bag</button>
             </div>
+            <label class="field">
+              Fridge card language
+              <select id="card-language">
+                <option value="en">English</option>
+                <option value="es">Spanish</option>
+                <option value="hi">Hindi</option>
+                <option value="pa">Punjabi</option>
+              </select>
+            </label>
+            <p id="language-status" class="meta" hidden></p>
             <p id="speak-status" class="speak-status" hidden></p>
             <ol id="card" class="card"></ol>
+            <div id="question-list" class="questions" hidden></div>
+            <div class="teachback">
+              <label class="field">
+                Explain one quoted line in your own words
+                <textarea id="teachback-text" rows="3" placeholder="Tap a card line, then explain it."></textarea>
+              </label>
+              <div class="actions">
+                <button type="button" id="check-teachback" class="primary">Check the explanation</button>
+              </div>
+              <p id="teachback-status" class="meta" hidden></p>
+            </div>
             <div class="actions">
               <button type="button" id="download-card">Download fridge card</button>
               <button type="button" id="download-receipt">Download decision receipt</button>
+              <button type="button" id="download-packet">Download pharmacist packet</button>
             </div>
           </article>
         </div>
@@ -212,11 +240,12 @@
       <section id="eval" class="stage hidden">
         <div class="stage-copy">
           <h2>Accuracy score</h2>
-          <p>This score covers the tuned sheets, the sheets kept aside, and the later challenge sheets. Invented medicines and invented doses must stay at zero. The challenge sheets were written after the first parser, so they are not a claim that every sheet was unseen.</p>
+          <p>This score covers the tuned sheets, the sheets kept aside, and the later challenge sheets. Invented medicines and invented doses must stay at zero. The challenge sheets were written after the first parser. The unseen table below was written later and is not tuned to pass.</p>
         </div>
         <button type="button" id="run-eval" class="primary">Score the sheets</button>
         <div id="eval-grid" class="eval-grid"></div>
         <ul id="eval-failures"></ul>
+        <div id="unseen-table" class="unseen-table" hidden></div>
       </section>
     </main>
 

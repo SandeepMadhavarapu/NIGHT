@@ -106,10 +106,10 @@ const MISSED_HEADINGS = ["missed dose", "missed doses", "if you miss a dose", "i
 
 const PHONE_HEADINGS = ["questions", "clinic phone", "contact"];
 
-const DOSE_AT = new RegExp(String.raw`(\d+(?:\.\d+)?)\s*(${UNIT})\b`, "i");
+const DOSE_AT = new RegExp(String.raw`(\d+(?:\.\d+)?)\s*(?:${UNIT}\b|%)`, "i");
 
 const MEDICINE_HINT =
-  /\b(mg|mcg|ml|iu|units?|tablet|capsule|daily|twice|dose|take|mouth|hold|taper)\b/i;
+  /\b(mg|mcg|ml|iu|units?|puffs?|tablet|capsule|daily|twice|dose|take|mouth|hold|taper|apply)\b|%/i;
 
 const HOLD_LINE =
   /^(?:please\s+)?(?:hold|withhold|stop(?:\s+taking)?|do not take|don't take|discontinue)\b/i;

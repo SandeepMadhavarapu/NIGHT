@@ -20,9 +20,13 @@ const UNIT_MAP: Record<string, DoseUnit> = {
   u: "unit",
   "international unit": "unit",
   "international units": "unit",
+  "%": "%",
+  percent: "%",
+  puff: "puff",
+  puffs: "puff",
 };
 
-type DoseUnit = "mg" | "mcg" | "g" | "ml" | "unit";
+type DoseUnit = "mg" | "mcg" | "g" | "ml" | "unit" | "%" | "puff";
 
 export function collapseSpace(value: string): string {
   return value.replace(/\s+/g, " ").trim();
@@ -40,8 +44,20 @@ export function parseDose(value: number, unitRaw: string): { value: number; unit
   if (!unit || !Number.isFinite(value) || value <= 0) return null;
   const lower = unitRaw.toLowerCase();
   const written =
-    lower === "iu" ? "IU" : lower === "u" ? "U" : lower.startsWith("international") ? unitRaw : unit;
-  return { value, unit, raw: `${trimNumber(value)} ${written}` };
+    unit === "%"
+      ? "%"
+      : unit === "puff"
+        ? value === 1
+          ? "puff"
+          : "puffs"
+        : lower === "iu"
+          ? "IU"
+          : lower === "u"
+            ? "U"
+            : lower.startsWith("international")
+              ? unitRaw
+              : unit;
+  return { value, unit, raw: unit === "%" ? `${trimNumber(value)}%` : `${trimNumber(value)} ${written}` };
 }
 
 export function dosesEqual(

@@ -2,20 +2,22 @@ import { parseDose } from "./normalize.ts";
 import type { Dose } from "./types.ts";
 
 export const UNIT =
-  "international units?|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?|mg|mcg|ug|ml|iu|u|g";
+  "international units?|milligrams?|micrograms?|grams?|millilit(?:er|re)s?|units?|puffs?|mg|mcg|ug|ml|iu|u|g";
 
 const DOSE_TOKEN = new RegExp(
   String.raw`(\d+(?:\.\d+)?)\s*(${UNIT})\b(?:\s*\/\s*(\d+(?:\.\d+)?)\s*(ml|millilit(?:er|re)s?))?`,
   "gi",
 );
 
+const PERCENT_TOKEN = /(\d+(?:\.\d+)?)\s*%/g;
+
 const RANGE = new RegExp(
-  String.raw`(\d+(?:\.\d+)?)\s*(?:${UNIT})?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(${UNIT})\b`,
+  String.raw`(\d+(?:\.\d+)?)\s*(?:${UNIT}|%)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:${UNIT}\b|%)`,
   "i",
 );
 
 const SLASH_STRENGTH = new RegExp(
-  String.raw`\b\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?\s*(?:${UNIT})\b`,
+  String.raw`\b\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?\s*(?:${UNIT}\b|%)`,
   "i",
 );
 
@@ -107,6 +109,10 @@ export function findDoseHits(line: string): DoseHit[] {
         : null;
     hits.push({ dose, concentration });
   }
+  for (const match of scanned.text.matchAll(PERCENT_TOKEN)) {
+    const dose = parseDose(Number(match[1]), "%");
+    if (dose) hits.push({ dose, concentration: null });
+  }
   return dropVolumeBesideConcentration(hits);
 }
 
@@ -134,7 +140,10 @@ export function unitOnLine(line: string, unit: Dose["unit"]): boolean {
     g: ["g", "gram", "grams"],
     ml: ["ml", "milliliter", "milliliters", "millilitre", "millilitres"],
     unit: ["unit", "units", "iu", "u", "international unit", "international units"],
+    "%": ["%"],
+    puff: ["puff", "puffs"],
   };
+  if (unit === "%") return /%/.test(scanText(line).text);
   return aliases[unit].some((alias) => new RegExp(String.raw`\b${alias}\b`, "i").test(text));
 }
 

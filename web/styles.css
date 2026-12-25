@@ -529,6 +529,15 @@ textarea {
 .summary-grid dt { color: var(--muted); }
 .summary-grid dd { margin: 0; font-weight: 700; }
 
+.questions, .teachback, .unseen-table {
+  margin-top: 16px;
+}
+
+.questions article, .unseen-table article {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+
 .eval-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

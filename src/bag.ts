@@ -1,5 +1,6 @@
 import { canonicalName } from "./aliases.ts";
 import { parseBottle } from "./bottle.ts";
+import { drugsMatch } from "./rxnorm.ts";
 import { isExpired, parseExpiry, parseFlexibleDate } from "./dates.ts";
 import { formClass, quotedForm, schedulesConflict } from "./form.ts";
 import { dosesEqual } from "./normalize.ts";
@@ -7,7 +8,25 @@ import { foodsConflict, routesConflict } from "./route.ts";
 import { allergyLineFor, medicineOnSheet, stoppedLineFor } from "./sheet.ts";
 import type { BagSummary, BagVerdict, Concentration, Plan } from "./types.ts";
 
-export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
+export async function checkBagResolved(plan: Plan, bottleTexts: string[]): Promise<BagVerdict[]> {
+  const resolved = new Map<string, string>();
+  for (const bottleText of bottleTexts) {
+    const parsed = parseBottle(bottleText);
+    if ("unreadable" in parsed) continue;
+    if (medicineOnSheet(plan, parsed.name) || allergyLineFor(plan, parsed.name) || stoppedLineFor(plan, parsed.name)) {
+      continue;
+    }
+    for (const medicine of plan.medicines) {
+      if (await drugsMatch(parsed.name, medicine.name)) {
+        resolved.set(parsed.name, medicine.name);
+        break;
+      }
+    }
+  }
+  return checkBag(plan, bottleTexts, resolved);
+}
+
+export function checkBag(plan: Plan, bottleTexts: string[], resolved: Map<string, string> = new Map()): BagVerdict[] {
   const verdicts: BagVerdict[] = [];
   const seen = new Set<string>();
   const found = new Set<string>();
@@ -25,7 +44,7 @@ export function checkBag(plan: Plan, bottleTexts: string[]): BagVerdict[] {
       continue;
     }
 
-    const bottleName = resolveBottleName(plan, parsed.name);
+    const bottleName = resolveBottleName(plan, resolved.get(parsed.name) ?? parsed.name);
     const allergy = allergyLineFor(plan, bottleName);
     if (allergy) {
       verdicts.push({

@@ -1,15 +1,20 @@
 import { createServer, type Server } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
-import { checkBag, summarizeBag } from "./src/bag.ts";
+import { checkBagResolved, summarizeBag } from "./src/bag.ts";
 import { readBottlePhoto } from "./src/barcode.ts";
 import { runEval } from "./src/eval/run.ts";
 import { readPhoto } from "./src/ocr.ts";
+import { buildPharmacistPacket } from "./src/packet.ts";
 import { readPdf } from "./src/pdf.ts";
 import { decideSheet, proveBag } from "./src/proof.ts";
+import { pharmacistQuestions } from "./src/questions.ts";
 import { buildReceipt } from "./src/receipt.ts";
 import { buildReconcileBoard } from "./src/reconcile.ts";
 import { spokenCard } from "./src/spoken.ts";
+import { checkTeachBack } from "./src/teachback.ts";
+import { lockTranscription } from "./src/transcribe.ts";
+import { translateCard, type CardLanguage } from "./src/translate.ts";
 
 const root = process.cwd();
 const web = join(root, "web");
@@ -42,12 +47,18 @@ export function createApp(): Server {
     if (req.method === "POST" && url.pathname === "/api/sheet") {
       const body = await readBody(req);
       const text = String(body.text ?? "");
-      const decided = decideSheet(text);
+      const source = body.source === "speech" || body.source === "ocr" || body.source === "pdf" ? body.source : "typed";
+      const decided = lockTranscription(text, source);
+      const questions = decided.result.status === "UNREADABLE" ? [] : pharmacistQuestions(decided.result.plan);
+      const receipt = buildReceipt(decided.result, decided.card, [], null, decided.proof);
       json(res, {
         result: decided.result,
         card: decided.card,
         proof: decided.proof,
-        receipt: buildReceipt(decided.result, decided.card, [], null, decided.proof),
+        transcription: decided.transcription,
+        questions,
+        receipt,
+        packet: buildPharmacistPacket(receipt, questions),
         spoken: spokenCard(decided.card),
       });
       return;
@@ -66,7 +77,7 @@ export function createApp(): Server {
         json(res, { error: "The bag list is too large to check.", verdicts: [] }, 400);
         return;
       }
-      const verdicts = checkBag(decided.result.plan, bottles);
+      const verdicts = await checkBagResolved(decided.result.plan, bottles);
       const conflicts = Array.isArray(body.conflicts) ? body.conflicts.slice(0, 20) : [];
       for (const raw of conflicts) {
         if (!raw || typeof raw !== "object") continue;
@@ -88,12 +99,16 @@ export function createApp(): Server {
         checks: [...decided.proof.checks, ...bagProof.checks],
       };
       const summary = summarizeBag(verdicts, { sheetStatus: decided.result.status, proofOk: proof.ok });
+      const questions = pharmacistQuestions(decided.result.plan, bottles);
+      const receipt = buildReceipt(decided.result, decided.card, verdicts, summary, proof);
       json(res, {
         verdicts,
         summary,
         proof,
+        questions,
         board: buildReconcileBoard(decided.result.plan, verdicts),
-        receipt: buildReceipt(decided.result, decided.card, verdicts, summary, proof),
+        receipt,
+        packet: buildPharmacistPacket(receipt, questions),
       });
       return;
     }
@@ -128,6 +143,27 @@ export function createApp(): Server {
       }
       const pdf = await readPdf(Buffer.from(pdfBase64, "base64"));
       json(res, pdf);
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/translate") {
+      const body = await readBody(req);
+      const language = body.language === "es" || body.language === "hi" || body.language === "pa" ? body.language : "en";
+      const decided = lockTranscription(String(body.sheet ?? ""), "typed");
+      json(res, translateCard(decided.card, language as CardLanguage));
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/teachback") {
+      const body = await readBody(req);
+      const decided = lockTranscription(String(body.sheet ?? ""), "typed");
+      const lineNumber = Number(body.lineNumber ?? 0);
+      const item = decided.card.find((entry) => entry.citation?.lineNumber === lineNumber) ?? decided.card[0];
+      if (!item) {
+        json(res, { error: "Build a card before the teach-back check." }, 400);
+        return;
+      }
+      json(res, checkTeachBack(item, String(body.explanation ?? "")));
       return;
     }
 
@@ -167,6 +203,7 @@ export function createApp(): Server {
       inventedDose: false,
       rule: "The discharge sheet owns every dose.",
       proof: "Every kept dose must appear on its sheet line as its own number.",
+      transcription: "Readers may transcribe. Code still keeps or refuses every dose.",
     });
     return;
   }

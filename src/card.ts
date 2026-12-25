@@ -155,7 +155,7 @@ export function cardQuotesOnlySheet(result: SheetResult, card: NightCardItem[]):
     if (item.timing && item.citation && !item.citation.text.toLowerCase().includes(item.timing.toLowerCase())) {
       return false;
     }
-    if (item.doseLabel && item.citation && !doseNumberOnLine(item.citation.text, Number(item.doseLabel.split(" ")[0]))) {
+    if (item.doseLabel && item.citation && !doseNumberOnLine(item.citation.text, Number(item.doseLabel.match(/\d+(?:\.\d+)?/)?.[0]))) {
       return false;
     }
     if (

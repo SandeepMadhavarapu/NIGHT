@@ -23,12 +23,16 @@ const cameraTitle = document.querySelector("#camera-title");
 
 let currentSheet = "";
 let currentReceipt = null;
+let currentPacket = null;
 let currentCard = [];
 let currentSpoken = "";
 let currentResult = null;
+let currentQuestions = [];
+let selectedLine = 0;
 let pendingConflicts = [];
 let cameraStream = null;
 let cameraTarget = "sheet";
+let sheetSourceKind = "typed";
 
 document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
@@ -38,6 +42,7 @@ document.querySelectorAll("[data-sample]").forEach((button) => {
   button.addEventListener("click", async () => {
     const response = await fetch(button.dataset.sample);
     sheetText.value = await response.text();
+    sheetSourceKind = "typed";
     sheetPreview.hidden = true;
     document.querySelector("#sheet-drop").classList.remove("has-preview");
     ocrMeta.hidden = true;
@@ -85,6 +90,10 @@ document.querySelector("#upload-sheet").addEventListener("click", () => document
 document.querySelector("#upload-bottle").addEventListener("click", () => document.querySelector("#bottle-photo").click());
 document.querySelector("#download-card").addEventListener("click", downloadCard);
 document.querySelector("#download-receipt").addEventListener("click", downloadReceipt);
+document.querySelector("#download-packet").addEventListener("click", downloadPacket);
+document.querySelector("#speak-sheet").addEventListener("click", speakSheet);
+document.querySelector("#card-language").addEventListener("change", changeCardLanguage);
+document.querySelector("#check-teachback").addEventListener("click", checkTeachBack);
 document.querySelector("#read-card").addEventListener("click", readCardAloud);
 document.querySelector("#stop-read").addEventListener("click", stopReading);
 document.querySelector("#camera-sheet").addEventListener("click", () => openCamera("sheet"));
@@ -223,6 +232,7 @@ async function readSheetFile(file) {
   if (file.type === "application/pdf" || file.name?.endsWith(".pdf")) {
     setPipeline("read");
     const pdf = await readPdf(file);
+    sheetSourceKind = "pdf";
     sheetText.value = pdf.text;
     showReadText(pdf.text);
     setOcrMeta(pdf.confidence ?? 0, pdf.source);
@@ -232,6 +242,7 @@ async function readSheetFile(file) {
   }
   setPipeline("read");
   const photo = await readPhoto(file);
+  sheetSourceKind = "ocr";
   sheetText.value = photo.text;
   showReadText(photo.text);
   setOcrMeta(photo.confidence);
@@ -327,11 +338,13 @@ async function buildCard() {
   const response = await fetch("/api/sheet", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text: currentSheet }),
+    body: JSON.stringify({ text: currentSheet, source: sheetSourceKind }),
   });
   const data = await response.json();
   const status = data.result.status;
   currentReceipt = data.receipt;
+  currentPacket = data.packet;
+  currentQuestions = data.questions || [];
   currentCard = data.card;
   currentSpoken = data.spoken || spokenFromCard(data.card);
   currentResult = data.result;
@@ -362,8 +375,14 @@ async function buildCard() {
     })
     .join("");
   card.querySelectorAll("[data-line]").forEach((item) => {
-    item.addEventListener("click", () => highlightSheetLine(Number(item.dataset.line)));
+    item.addEventListener("click", () => {
+      selectedLine = Number(item.dataset.line);
+      highlightSheetLine(selectedLine);
+    });
   });
+  renderQuestions(currentQuestions);
+  document.querySelector("#language-status").hidden = true;
+  document.querySelector("#teachback-status").hidden = true;
   hideSheetSource();
   speakStatus.hidden = true;
   setPipeline("card");
@@ -477,6 +496,9 @@ async function checkBag() {
     return;
   }
   currentReceipt = data.receipt;
+  currentPacket = data.packet;
+  currentQuestions = data.questions || [];
+  renderQuestions(currentQuestions);
   const conflictVerdicts = (data.verdicts || []).filter((item) => item.kind === "LABEL_CONFLICT");
   const bottleVerdicts = (data.verdicts || []).filter((item) => item.kind !== "LABEL_CONFLICT");
   renderSummary(data.summary, conflictVerdicts.length);
@@ -557,11 +579,19 @@ async function runEval() {
     ["Missed-dose presence", `${report.missedDoseExact} of ${report.sheets}`],
     ["Bag verdicts", `${report.bagVerdictsCorrect} of ${report.bagVerdicts}`],
     ["Sheet proofs", `${report.proofsOk} of ${report.sheets}`],
+    ["Unseen sheets", String(report.unseenSheets ?? 0)],
+    ["Unseen ready", String(report.unseenReady ?? 0)],
+    ["Unseen invented doses", String(report.unseenInventedDoses ?? 0)],
   ];
   evalGrid.innerHTML = tiles
     .map(([label, value]) => `<article class="eval-tile"><span>${label}</span><strong>${value}</strong></article>`)
     .join("");
   evalFailures.innerHTML = report.failures.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  const unseen = document.querySelector("#unseen-table");
+  unseen.hidden = false;
+  unseen.innerHTML = `<h3>Unseen sheet table</h3><p>These sheets were written after the parser. Failures stay visible.</p>${(report.unseenFailures || [])
+    .map((item) => `<article><strong>${escapeHtml(item.id)}</strong> · ${escapeHtml(item.status)}<p>${escapeHtml(item.note)}</p><p>${escapeHtml((item.medicines || []).join(", ") || "No medicine kept")}</p><p>${escapeHtml((item.problems || []).join(" | ") || "No refused line")}</p></article>`)
+    .join("")}`;
   showTab("eval");
 }
 
@@ -578,6 +608,96 @@ function downloadCard() {
 
 function downloadReceipt() {
   downloadText("first-night-receipt.json", JSON.stringify(currentReceipt ?? { error: "Build a card first." }, null, 2));
+}
+
+function downloadPacket() {
+  downloadText("first-night-pharmacist-packet.txt", currentPacket?.text || "Build a card first.");
+}
+
+function renderQuestions(questions) {
+  const box = document.querySelector("#question-list");
+  if (!questions.length) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `<h3>Ask the pharmacist</h3>${questions
+    .map((item) => `<article><strong>${escapeHtml(item.heading)}</strong><p>${escapeHtml(item.body)}</p>${(item.quotes || []).map((quote) => `<p>${escapeHtml(quote)}</p>`).join("")}</article>`)
+    .join("")}`;
+}
+
+async function changeCardLanguage() {
+  const language = document.querySelector("#card-language").value;
+  const status = document.querySelector("#language-status");
+  if (!currentSheet) {
+    status.hidden = false;
+    status.textContent = "Build a card first.";
+    return;
+  }
+  const response = await fetch("/api/translate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sheet: currentSheet, language }),
+  });
+  const data = await response.json();
+  status.hidden = false;
+  status.textContent = data.discarded
+    ? "The translation changed a number, so the English card was kept."
+    : "Quoted sheet lines stay in the sheet language. Headings follow the selected language. Dose numbers stay locked.";
+  currentCard = data.items || currentCard;
+  card.innerHTML = currentCard
+    .map((item) => {
+      const dose = item.doseLabel ? `<strong class="dose-hero">${escapeHtml(item.doseLabel)}</strong>` : "";
+      const cite = item.citation ? `<span class="cite">Sheet line ${item.citation.lineNumber}</span>` : "";
+      const line = item.citation ? ` data-line="${item.citation.lineNumber}"` : "";
+      return `<li class="${escapeHtml(item.kind)}"${line}><span class="kind">${escapeHtml(item.heading)}</span>${dose}<div>${escapeHtml(item.body)}</div>${cite}</li>`;
+    })
+    .join("");
+}
+
+async function checkTeachBack() {
+  const status = document.querySelector("#teachback-status");
+  status.hidden = false;
+  if (!currentSheet || !selectedLine) {
+    status.textContent = "Tap a quoted card line first.";
+    return;
+  }
+  const response = await fetch("/api/teachback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      sheet: currentSheet,
+      lineNumber: selectedLine,
+      explanation: document.querySelector("#teachback-text").value,
+    }),
+  });
+  const data = await response.json();
+  status.textContent = data.detail || data.error || "The explanation could not be checked.";
+}
+
+function speakSheet() {
+  const status = document.querySelector("#speech-status");
+  status.hidden = false;
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech) {
+    status.textContent = "This browser cannot transcribe speech. Paste or photograph the sheet.";
+    return;
+  }
+  const recognition = new Speech();
+  recognition.lang = "en-US";
+  recognition.onresult = async (event) => {
+    const spoken = Array.from(event.results).map((result) => result[0].transcript).join(" ");
+    sheetText.value = [sheetText.value.trim(), spoken].filter(Boolean).join("\n");
+    sheetSourceKind = "speech";
+    status.textContent = "Speech was transcribed. Code still decides every dose.";
+    await buildCard();
+  };
+  recognition.onerror = () => {
+    status.textContent = "Speech was not transcribed. No dose was chosen.";
+  };
+  status.textContent = "Listening. Speech may transcribe. Code still decides.";
+  recognition.start();
 }
 
 function downloadText(name, text) {

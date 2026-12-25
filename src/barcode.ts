@@ -10,6 +10,7 @@ import sharp from "sharp";
 import { parseBottle } from "./bottle.ts";
 import { namesMatch } from "./aliases.ts";
 import { lookupSampleCode, type SampleProduct } from "./ndc.ts";
+import { lookupNdcProduct } from "./rxnorm.ts";
 import { dosesEqual } from "./normalize.ts";
 import { readPhoto } from "./ocr.ts";
 
@@ -48,7 +49,9 @@ export async function decodeBarcode(image: Buffer): Promise<string | null> {
 
 export async function readBottlePhoto(image: Buffer): Promise<BottlePhotoRead> {
   const barcode = await decodeBarcode(image);
-  const product = barcode ? lookupSampleCode(barcode) : null;
+  const sample = barcode ? lookupSampleCode(barcode) : null;
+  const lookedUp = !sample && barcode ? await lookupNdcProduct(barcode) : null;
+  const product = sample ?? (lookedUp ? { code: barcode ?? "", ...lookedUp } : null);
   const photo = await readPhoto(image);
   const ocrText = photo.text.replace(/\s+/g, " ").trim();
   const ocrBottle = parseBottle(ocrText);
@@ -75,7 +78,9 @@ export async function readBottlePhoto(image: Buffer): Promise<BottlePhotoRead> {
       ocrText,
       bottleText: product.bottleText,
       conflict: false,
-      detail: `The sample barcode identifies ${product.name} ${product.strength}. The sheet still owns the prescribed dose.`,
+      detail: sample
+        ? `The sample barcode identifies ${product.name} ${product.strength}. The sheet still owns the prescribed dose.`
+        : `The barcode identifies ${product.name} ${product.strength} from the public drug directory. The sheet still owns the prescribed dose.`,
     };
   }
 
@@ -87,7 +92,7 @@ export async function readBottlePhoto(image: Buffer): Promise<BottlePhotoRead> {
       bottleText: ocrText,
       conflict: false,
       detail: barcode
-        ? "The barcode was read, but it is not in the sample product table. The printed label was used."
+        ? "The barcode was read, but no product name was confirmed. The printed label was used."
         : "The bottle photo was read with OCR.",
     };
   }
@@ -102,8 +107,10 @@ export async function readBottlePhoto(image: Buffer): Promise<BottlePhotoRead> {
   };
 }
 
-function parseStrength(strength: string): { value: number; unit: "mg" | "mcg" | "g" | "ml" | "unit" } {
-  const match = strength.match(/^(\d+(?:\.\d+)?)\s+(mg|mcg|g|ml|unit)$/);
+function parseStrength(strength: string): { value: number; unit: "mg" | "mcg" | "g" | "ml" | "unit" | "%" | "puff" } {
+  const match = strength.match(/^(\d+(?:\.\d+)?)(%|\s+(mg|mcg|g|ml|unit|puff|puffs))$/);
   if (!match) return { value: 0, unit: "mg" };
-  return { value: Number(match[1]), unit: match[2] as "mg" | "mcg" | "g" | "ml" | "unit" };
+  if (match[2] === "%") return { value: Number(match[1]), unit: "%" };
+  const unit = match[3] === "puffs" ? "puff" : match[3];
+  return { value: Number(match[1]), unit: unit as "mg" | "mcg" | "g" | "ml" | "unit" | "puff" };
 }

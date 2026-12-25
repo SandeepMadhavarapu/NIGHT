@@ -34,11 +34,11 @@ Forster and colleagues found adverse events in 19% of patients after discharge; 
 - The reconciliation board keeps the sheet dose beside the bottle claim.
 - Read-aloud speaks the quoted card lines only.
 
-OCR, PDF text, barcodes, and the camera may read. Code decides. The model is not asked to write the plan.
+OCR, PDF text, speech, barcodes, and the camera may transcribe. RxNorm may name an ingredient. Code decides. The model is not asked to write the plan. A percent or a puff count stays in the written unit. It is not converted into milligrams.
 
 ## Eval
 
-Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-out`. Challenge sheets live in `fixtures/challenge`. The score is the result on those scored sheets. The challenge sheets were written after the first parser. The score is not a claim that every later sheet was unseen.
+Tuned sheets live in `fixtures/tuned`. Held-out sheets live in `fixtures/held-out`. Challenge sheets live in `fixtures/challenge`. Unseen sheets live in `fixtures/unseen`. The scored sheets must invent no dose. The unseen table is published with its failures left visible.
 
 `npm run eval` scores status, exact medicines, call-if counts, missed-dose presence, card citations, sheet proofs, and bag verdicts. Invented medicines and invented doses must be 0.
 

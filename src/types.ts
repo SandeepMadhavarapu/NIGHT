@@ -5,7 +5,7 @@ export type CitedLine = {
 
 export type Dose = {
   value: number;
-  unit: "mg" | "mcg" | "g" | "ml" | "unit";
+  unit: "mg" | "mcg" | "g" | "ml" | "unit" | "%" | "puff";
   raw: string;
 };
 
