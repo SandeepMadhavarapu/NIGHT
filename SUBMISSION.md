@@ -4,6 +4,8 @@ Track: AI for Social Good
 
 Live app: https://first-night.vercel.app
 
+Public repository: https://github.com/SandeepMadhavarapu/NIGHT
+
 A current 74-second demo film of the live app exists locally. It still needs a public YouTube or Vimeo link.
 
 ## Short description
@@ -29,6 +31,5 @@ First Night was built for this event. The public app, parser, bag check, proof, 
 ## Still needed from the team
 
 - Current student eligibility
-- A public or shared GitHub repository
 - A public demo video of 3 minutes or less
 - The Devpost submission before 27 Dec 2026, 12:00 PM ET

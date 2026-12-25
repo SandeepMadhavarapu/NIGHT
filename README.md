@@ -48,6 +48,8 @@ Open http://127.0.0.1:4177
 
 The public app is https://first-night.vercel.app
 
+The public repository is https://github.com/SandeepMadhavarapu/NIGHT
+
 ## What to try
 
 1. Photograph the sheet, upload a photo or PDF, or paste the discharge text. Example sheets are under the sheet form if you need a made-up page.
