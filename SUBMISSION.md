@@ -18,7 +18,7 @@ Tesseract OCR transcribes images. The app pauses for a visual check because a dr
 
 ## Evidence and limits
 
-Across 27 synthetic text sheets, the parser matched 35 expected medicines. All 28 expected bag verdicts matched. An additional eight sheets yielded five ready and three requiring review. In a separate stress test the parser withheld 12 valid decimal examples. These are engineering tests. We have no clinical validation or measured patient outcomes. Use fictional data only.
+Across 27 synthetic text sheets, the parser matched 35 expected medicines. All 28 expected bag verdicts matched. An additional eight sheets yielded five ready and three requiring review. A stress test revealed a bug that withheld 12 valid decimal examples. After fixing the citation check, the parser retained 40 of 40 valid strengths and withheld all 240 ambiguous examples in the expanded test. Run `npm run stress` to reproduce. These are engineering tests. We have no clinical validation or measured patient outcomes. Use fictional data only.
 
 ## Built during ForgeHacks
 

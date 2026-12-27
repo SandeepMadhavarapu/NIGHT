@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { parseBottle } from "./bottle.ts";
 import { buildNightCard, cardQuotesOnlySheet } from "./card.ts";
-import { doseNumberOnLine, hasDoseRange, hasWeightDose, unitOnLine } from "./dose-scan.ts";
+import { doseNumberOnLine, hasDoseRange, hasWeightDose, findDoseHits } from "./dose-scan.ts";
 import { dosesEqual } from "./normalize.ts";
 import { foodsConflict, routesConflict } from "./route.ts";
 import { formClass, quotedForm, schedulesConflict } from "./form.ts";
@@ -61,10 +61,11 @@ export function proveSheet(text: string, result: SheetResult, card: NightCardIte
       id: `dose-on-line-${medicine.source.lineNumber}`,
       ok:
         doseNumberOnLine(cited, medicine.dose.value) &&
-        unitOnLine(cited, medicine.dose.unit) &&
+        findDoseHits(cited).some(hit => dosesEqual(hit.dose, medicine.dose) &&
+          hit.concentration?.perValue === medicine.concentration?.perValue) &&
         !hasDoseRange(cited) &&
         !hasWeightDose(cited),
-      detail: `${medicine.name} dose number appears on its cited line as its own number.`,
+      detail: `${medicine.name} strength and unit occur together on the cited line.`,
     });
     if (medicine.concentration) {
       const compactLine = cited.replace(/\s+/g, "").toLowerCase();

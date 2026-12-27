@@ -111,9 +111,9 @@ AI for Social Good. The first night home after discharge.
 | 27 synthetic sheets, including 19 held aside | 27 expected statuses, 35/35 expected medicines, 27/27 citation checks |
 | Bag comparisons | 28/28 expected verdicts |
 | Eight additional sheets | Five ready, three flagged for review |
-| Generated stress matrix | 200/200 ambiguous inputs withheld, 28/40 valid strengths retained |
+| Generated stress matrix | 240/240 ambiguous inputs withheld, 40/40 valid strengths retained |
 
-The matrix crosses four names, five values and twelve formats. Twelve valid trailing-zero decimals were withheld because their normalized value failed a literal citation check. The generator is development data. Independent clinical testing remains outstanding.
+The matrix crosses four names, five values and fourteen formats. The citation check accepts redundant fractional zeros while rejecting partial numbers. A separate proof check requires the value and unit to appear together. The generator is development data. Independent clinical testing remains outstanding.
 
 ### Image stress experiment
 

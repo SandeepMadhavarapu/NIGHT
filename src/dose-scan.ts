@@ -46,6 +46,7 @@ export function scanText(line: string): { text: string; ambiguous: boolean } {
   let text = line.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
   // Never parse just the trailing digits of a broken number.
   let ambiguous = /\d(?:\s+[.,]?\s*|[.,]\s+|[.,]{2,})\d/.test(text.replace(/^\s*\d+\.\s+(?=\d)/, ""));
+  if (/\d+\.\d+\.\d|\d+[OoIl]+\d/.test(text)) ambiguous = true;
   text = text.replace(/\b[1-9]\d{0,2}(?:,\d{3})+\b/g, (token) => token.replace(/,/g, ""));
   text = text.replace(/\b0,(\d+)\b/g, "0.$1");
   if (/\d,\d/.test(text)) ambiguous = true;
@@ -127,9 +128,12 @@ export function distinctDoseKeys(line: string): string[] {
 }
 
 export function doseNumberOnLine(line: string, value: number): boolean {
-  const scanned = scanText(line).text;
+  const { text: scanned, ambiguous } = scanText(line);
+  if (ambiguous) return false;
   const token = trim(value);
-  const pattern = new RegExp(String.raw`(^|[^\d.])${escapeRegExp(token)}(?![\d.])`);
+  // Match only redundant fractional zeros, never a prefix or a rounded value.
+  const zeros = token.includes(".") ? "0*" : "(?:\\.0+)?";
+  const pattern = new RegExp(String.raw`(^|[^\d.])${escapeRegExp(token)}${zeros}(?![\d.])`);
   return pattern.test(scanned);
 }
 
