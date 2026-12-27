@@ -18,15 +18,29 @@
         <p class="brand-kicker">The first night home</p>
         <h1>First Night</h1>
         <p class="lede">
-          Photograph the discharge sheet. The sheet owns every dose.
-          Then check the medicine bag against that sheet. Nothing is guessed.
+          The discharge sheet says 40 mg. The bottle says 20 mg.
+          See how First Night flags the difference for a pharmacist.
         </p>
         <div class="hero-actions">
-          <button type="button" id="hero-camera" class="primary">Photograph the sheet</button>
+          <button type="button" id="try-demo" class="primary">Try the 30-second demo</button>
+          <button type="button" id="hero-camera" class="ghost">Photograph the sheet</button>
           <button type="button" id="hero-upload" class="ghost">Upload a sheet or PDF</button>
         </div>
+        <p id="demo-status" role="status">Use fictional examples only. Files are sent to the server for processing.</p>
       </div>
     </header>
+    <dialog id="review" aria-labelledby="review-title">
+      <form method="dialog">
+        <h2 id="review-title">Check the transcription</h2>
+        <p>Recognition can misread digits or drop a decimal. Compare every line with the original, including names, units, and stop instructions. Cancel if anything is unclear.</p>
+        <img id="review-photo" alt="Original upload for comparison" hidden />
+        <label class="field">Recognized text<textarea id="review-text" rows="8" readonly></textarea></label>
+        <div class="actions">
+          <button value="cancel" autofocus>Cancel</button>
+          <button value="verified" class="primary">I checked every line</button>
+        </div>
+      </form>
+    </dialog>
 
     <nav class="rail" aria-label="Tonight's steps">
       <button type="button" data-tab="sheet" class="rail-step active"><span>01</span> Read the sheet</button>
@@ -240,7 +254,7 @@
       <section id="eval" class="stage hidden">
         <div class="stage-copy">
           <h2>Accuracy score</h2>
-          <p>This score covers the tuned sheets, the sheets kept aside, and the later challenge sheets. Invented medicines and invented doses must stay at zero. The challenge sheets were written after the first parser. The unseen table below was written later and is not tuned to pass.</p>
+          <p>These checks compare synthetic text with expected results. They cannot detect a digit already misread by OCR. A separate experiment on 100 generated images found 70 exact transcriptions using the Tesseract command line. The deployed image pipeline differs. This prototype has no clinical validation.</p>
         </div>
         <button type="button" id="run-eval" class="primary">Score the sheets</button>
         <div id="eval-grid" class="eval-grid"></div>

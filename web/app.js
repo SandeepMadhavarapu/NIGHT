@@ -217,7 +217,10 @@ function setPipeline(step, note) {
       item.classList.toggle("active", index === active);
     });
   });
-  if (note) ocrMeta.hidden = false;
+  if (note) {
+    ocrMeta.hidden = false;
+    ocrMeta.textContent = note;
+  }
 }
 
 function showReadText(text) {
@@ -225,29 +228,42 @@ function showReadText(text) {
   readText.textContent = text || "";
 }
 
+async function confirmRead(text, file) {
+  const dialog = document.querySelector("#review");
+  if (!text.trim() || dialog.open) return false;
+  const image = document.querySelector("#review-photo");
+  image.hidden = !file?.type.startsWith("image/");
+  if (!image.hidden) image.src = URL.createObjectURL(file);
+  dialog.returnValue = "cancel";
+  document.querySelector("#review-text").value = text;
+  dialog.showModal();
+  await new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
+  if (!image.hidden) URL.revokeObjectURL(image.src);
+  image.removeAttribute("src");
+  return dialog.returnValue === "verified";
+}
+
 async function readSheetFile(file) {
   showTab("sheet");
-  showPreview(file);
-  setPipeline("photo");
-  if (file.type === "application/pdf" || file.name?.endsWith(".pdf")) {
-    setPipeline("read");
-    const pdf = await readPdf(file);
-    sheetSourceKind = "pdf";
-    sheetText.value = pdf.text;
-    showReadText(pdf.text);
-    setOcrMeta(pdf.confidence ?? 0, pdf.source);
+  setPipeline("read");
+  try {
+    const pdf = file.type === "application/pdf" || file.name?.endsWith(".pdf");
+    const result = pdf ? await readPdf(file) : await readPhoto(file);
+    if (!await confirmRead(result.text || "", file)) {
+      setPipeline("photo", "No new sheet accepted. Previous inputs are unchanged.");
+      return;
+    }
+    showPreview(file);
+    sheetSourceKind = pdf ? "pdf" : "ocr";
+    sheetText.value = result.text;
+    showReadText(result.text);
+    setOcrMeta(result.confidence ?? 0, result.source);
     setPipeline("parse");
     await buildCard();
-    return;
+  } catch {
+    showTab("sheet");
+    setPipeline("photo", "Could not process this file. Retry or use a fictional sample.");
   }
-  setPipeline("read");
-  const photo = await readPhoto(file);
-  sheetSourceKind = "ocr";
-  sheetText.value = photo.text;
-  showReadText(photo.text);
-  setOcrMeta(photo.confidence);
-  setPipeline("parse");
-  await buildCard();
 }
 
 async function addBottlePhoto(file) {
@@ -259,6 +275,7 @@ async function addBottlePhoto(file) {
     else showTab("bag");
     return;
   }
+  if (bottle.bottleText && !await confirmRead(bottle.bottleText, file)) return;
   if (bottle.bottleText) {
     bottleText.value = [bottleText.value.trim(), bottle.bottleText].filter(Boolean).join("\n");
   }
@@ -334,13 +351,22 @@ function blobToBase64(blob) {
 }
 
 async function buildCard() {
-  currentSheet = sheetText.value;
+  const submitted = sheetText.value;
+  if (currentSheet && submitted !== currentSheet) {
+    verdicts.innerHTML = "";
+    bagSummary.hidden = reconcileBoard.hidden = true;
+    bottleText.value = "";
+    pendingConflicts = [];
+  }
   const response = await fetch("/api/sheet", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text: currentSheet, source: sheetSourceKind }),
+    body: JSON.stringify({ text: submitted, source: sheetSourceKind }),
   });
   const data = await response.json();
+  if (!response.ok || !data.result) throw new Error("Sheet request failed");
+  if (submitted !== sheetText.value) return;
+  currentSheet = submitted;
   const status = data.result.status;
   currentReceipt = data.receipt;
   currentPacket = data.packet;
@@ -352,7 +378,7 @@ async function buildCard() {
   const proofNote = !data.proof?.ok
     ? " Proof failed. No dose was kept."
     : keptDose
-      ? " Proof: every kept dose is on the sheet."
+      ? " Each kept dose appears in the input text. Check it against the original."
       : " No dose was kept.";
   sheetStatus.textContent =
     status === "READY"
@@ -435,14 +461,24 @@ async function loadLabelConflict() {
 async function loadClaimBag(sheetPath, bottleLine) {
   pendingConflicts = [];
   const response = await fetch(sheetPath);
+  if (!response.ok) throw new Error("Example unavailable");
   sheetText.value = await response.text();
+  sheetSourceKind = "typed";
+  sheetPreview.hidden = ocrMeta.hidden = readText.hidden = true;
+  document.querySelector("#sheet-drop").classList.remove("has-preview");
   await buildCard();
   bottleText.value = bottleLine;
   await checkBag();
 }
 
 async function checkBag() {
-  const sheet = currentSheet || sheetText.value;
+  const sheet = sheetText.value;
+  if (sheet !== currentSheet && sheet.trim()) {
+    verdicts.innerHTML = '<li class="verdict UNREADABLE">Rebuild the night card for the edited sheet before comparing labels.</li>';
+    bagSummary.hidden = reconcileBoard.hidden = true;
+    showTab("bag");
+    return;
+  }
   if (!sheet.trim()) {
     verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>SHEET NEEDED</strong><div>Read the discharge sheet before checking the bag. The sheet owns every dose.</div></li>`;
     bagSummary.hidden = true;
@@ -476,6 +512,7 @@ async function checkBag() {
     verdicts.innerHTML = `<li class="verdict UNREADABLE"><strong>UNREADABLE</strong><div>${escapeHtml(data.error)}</div></li>`;
     bagSummary.hidden = true;
     reconcileBoard.hidden = true;
+    showTab("bag");
     return;
   }
   currentReceipt = data.receipt;
@@ -526,9 +563,9 @@ function renderSummary(summary, conflictCount = 0) {
     ["Not on sheet", summary.notOnSheet],
     ["Missing from bag", summary.missing],
     ["Duplicate", summary.duplicate],
-    ["Follow the sheet only", follow],
+
   ];
-  bagSummary.innerHTML = `<h3>Bag summary</h3><p class="follow ${follow === "Yes" ? "yes" : "no"}">Follow the sheet only: ${follow}</p><dl class="summary-grid">${rows
+  bagSummary.innerHTML = `<h3>Bag summary</h3><p class="follow ${follow === "Yes" ? "yes" : "no"}">${follow === "Yes" ? "No conflicts detected in this example" : "Review with a pharmacist"}</p><dl class="summary-grid">${rows
     .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
     .join("")}</dl>`;
 }
@@ -682,6 +719,10 @@ function speakSheet() {
   recognition.lang = "en-US";
   recognition.onresult = async (event) => {
     const spoken = Array.from(event.results).map((result) => result[0].transcript).join(" ");
+    if (!await confirmRead(spoken)) {
+      status.textContent = "Transcription discarded.";
+      return;
+    }
     sheetText.value = [sheetText.value.trim(), spoken].filter(Boolean).join("\n");
     sheetSourceKind = "speech";
     status.textContent = "Speech was transcribed. Code still decides every dose.";
@@ -839,3 +880,24 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
+
+const demo = document.querySelector("#try-demo");
+demo.addEventListener("click", async () => {
+  const note = document.querySelector("#demo-status");
+  demo.disabled = true;
+  note.textContent = "Comparing the sample sheet with four labels…";
+  try {
+    await loadClaimBag("/fixtures/tuned/heart-night.txt",
+      ["FUROSEMIDE 20 MG tablets", "LISINOPRIL 10 MG", "METFORMIN 500 MG", "IBUPROFEN 200 MG"].join("\n"));
+    if (bagSummary.hidden) throw new Error("No result");
+    note.textContent = "Fictional example loaded. Use sample data only.";
+    reconcileBoard.tabIndex = -1;
+    reconcileBoard.focus({ preventScroll: true });
+    reconcileBoard.scrollIntoView({ block: "start" });
+  } catch {
+    note.textContent = "Demo unavailable. Retry in a minute or open Example discharge sheets.";
+    demo.scrollIntoView({ block: "center" });
+  } finally {
+    demo.disabled = false;
+  }
+});

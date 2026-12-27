@@ -1,35 +1,25 @@
-# First Night — ForgeHacks December 2026 draft
+# First Night | AI for Social Good
 
-Track: AI for Social Good
+The discharge sheet says 40 mg. The bottle says 20 mg. First Night shows a family where the two disagree and prepares questions for a pharmacist.
 
-Live app: https://first-night.vercel.app
+[Try the fictional case](https://first-night.vercel.app) · [Source](https://github.com/SandeepMadhavarapu/NIGHT)
 
-Public repository: https://github.com/SandeepMadhavarapu/NIGHT
+## Why we built it
 
-A current 74-second demo film of the live app exists locally. It still needs a public YouTube or Vimeo link.
+Imagine coming home with a discharge sheet and a bag containing both old and new bottles. Which labels need a second look? A caregiver can compare the instructions and labels side by side, with a citation back to the line that triggered each flag.
 
-## Short description
+## See it in 30 seconds
 
-A family photographs the discharge sheet and the medicine bag. The sheet owns every dose. Code checks the bag. Nothing is guessed.
+Click **Try the 30-second demo**. Look for two different problems. The furosemide strength differs from the sheet, and ibuprofen appears under STOP. Open the night card to inspect the original lines. The demo uses prepared text so anyone can reproduce the comparison. To try recognition, open Read the sheet and select an example photo.
 
-## Problem and users
+## How it works
 
-The first night home after hospital is when a wrong bottle or a guessed dose does the harm. First Night is for the patient and the family member holding the papers.
+Tesseract OCR transcribes images. The app pauses for a visual check because a dropped decimal can survive every downstream text check. Code then compares literal instructions against labels and withholds ambiguous doses. Scanned PDFs use OCR, while text PDFs use PDF.js. The comparison also checks form, concentration and route, and flags disagreements between barcodes and printed labels.
 
-## Technical approach and AI use
+## Evidence and limits
 
-Tesseract OCR, PDF.js, speech recognition, and ZXing may transcribe a page or a bottle. RxNorm may name an ingredient or an NDC package. The parser keeps a medicine only when the name, dose number, and unit are on the sheet line. A percent or a puff count stays in the written unit. Teach-back, translation, pharmacist questions, and the packet cannot add a dose.
+Across 27 synthetic text sheets, the parser matched 35 expected medicines. All 28 expected bag verdicts matched. An additional eight sheets yielded five ready and three requiring review. In a separate stress test the parser withheld 12 valid decimal examples. These are engineering tests. We have no clinical validation or measured patient outcomes. Use fictional data only.
 
-## Impact
+## Built during ForgeHacks
 
-The card quotes the sheet. The bag check names a wrong dose, a stopped medicine, an allergy match, or a missing bottle. The app does not diagnose or replace a clinician.
-
-## What was built during the event
-
-First Night was built for this event. The public app, parser, bag check, proof, unseen-sheet table, ingredient matching, and pharmacist packet are the submission.
-
-## Still needed from the team
-
-- Current student eligibility
-- A public demo video of 3 minutes or less
-- The Devpost submission before 27 Dec 2026, 12:00 PM ET
+The event build includes the web app, parser, bag comparison, source checks, pharmacist packet, evaluation and guided example. Third-party tools are credited in THIRD_PARTY.md.

@@ -10,6 +10,7 @@
     "dev": "tsx server.ts",
     "test": "tsx --test tests/*.test.ts",
     "eval": "tsx src/eval/run.ts",
+    "stress": "tsx scripts/stress.ts",
     "typecheck": "tsc --noEmit",
     "render-samples": "python3 scripts/render-samples.py",
     "render-upgrades": "tsx scripts/render-upgrades.ts"

@@ -1,8 +1,12 @@
 # First Night
 
+[Launch First Night](https://first-night.vercel.app) · [ForgeHacks write-up](SUBMISSION.md) · [Dependencies](THIRD_PARTY.md)
+
+**Try the 30-second demo.** Compare the 40 mg line with a 20 mg bottle, then find the bottle listed under STOP. This path uses prepared text. Try an example photo separately to see OCR and transcription review. Only use fictional documents. Uploads are processed on the server.
+
 First Night turns a discharge sheet into tonight's card, then checks the medicine bag against that sheet.
 
-The sheet owns every dose, warning, and appointment. Code copies those lines. A bottle is a claim. If a line has no readable dose, the card leaves it off and asks a person to check it. A blurred or empty page is refused.
+The sheet owns every dose, warning, and appointment. Code copies those lines. A bottle is a claim. If a line has no readable dose, the card leaves it off and asks a person to check it. Unreadable text can be refused. A plausible recognition error can still pass, so compare the transcription with the original.
 
 This public app uses made-up example sheets. It does not diagnose, change a dose, or replace a clinician.
 
@@ -41,6 +45,7 @@ flowchart LR
 npm install
 npm test
 npm run eval
+npm run stress
 npm run dev
 ```
 
@@ -98,3 +103,20 @@ Unseen sheets: `fixtures/unseen`.
 ## Track
 
 AI for Social Good. The first night home after discharge.
+
+## Reproducing the evidence
+
+| Test | Observed result |
+| --- | --- |
+| 27 synthetic sheets, including 19 held aside | 27 expected statuses, 35/35 expected medicines, 27/27 citation checks |
+| Bag comparisons | 28/28 expected verdicts |
+| Eight additional sheets | Five ready, three flagged for review |
+| Generated stress matrix | 200/200 ambiguous inputs withheld, 28/40 valid strengths retained |
+
+The matrix crosses four names, five values and twelve formats. Twelve valid trailing-zero decimals were withheld because their normalized value failed a literal citation check. The generator is development data. Independent clinical testing remains outstanding.
+
+### Image stress experiment
+
+Run `python scripts/photo-bench.py > photos.json` with Pillow, DejaVu Sans and the English Tesseract CLI. Compare the expected and actual fields for exact transcription after trimming the output. With Tesseract 5.5.0, 20 synthetic pages per condition produced 20 clean matches, 20 tilted, 20 mildly blurred, 10 reduced-size and zero heavily blurred. A small image changed Prednisone to Pradrizone. These are 100 renders of 20 base pages. The experiment isolates the CLI engine and excludes the app's preprocessing and Tesseract.js worker. It does not measure deployed OCR accuracy.
+
+A citation check only proves agreement with extracted text. Compare every line with the original before accepting. The review dialog is a user interface safeguard. Direct API calls cannot establish human review.

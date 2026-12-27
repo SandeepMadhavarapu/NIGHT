@@ -44,7 +44,8 @@ const NEGATIVE_DOSE = /(?:^|[^\w])-\s*\d/;
 
 export function scanText(line: string): { text: string; ambiguous: boolean } {
   let text = line.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
-  let ambiguous = false;
+  // Never parse just the trailing digits of a broken number.
+  let ambiguous = /\d(?:\s+[.,]?\s*|[.,]\s+|[.,]{2,})\d/.test(text.replace(/^\s*\d+\.\s+(?=\d)/, ""));
   text = text.replace(/\b[1-9]\d{0,2}(?:,\d{3})+\b/g, (token) => token.replace(/,/g, ""));
   text = text.replace(/\b0,(\d+)\b/g, "0.$1");
   if (/\d,\d/.test(text)) ambiguous = true;

@@ -589,3 +589,14 @@ footer p { margin: 0; }
   #night-card { display: block !important; }
   .fridge-card { box-shadow: none; }
 }
+
+#demo-status { font-size: .88rem; max-width: 52ch; color: var(--paper); }
+#review { width: min(94vw, 680px); max-height: 90dvh; padding: clamp(16px, 4vw, 32px); border: 1px solid var(--gold); border-radius: 18px; background: var(--night-2); color: var(--paper); }
+#review::backdrop { background: rgb(0 0 0 / 78%); }
+#review-photo { max-height: 32vh; max-width: 100%; object-fit: contain; }
+#review-text { max-height: 26vh; }
+#reconcile-board { scroll-margin-top: 12px; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .hero-actions button { width: 100%; }
+  .hero-copy, .reconcile > *, .summary-panel { min-width: 0; }
+}

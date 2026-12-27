@@ -355,7 +355,7 @@ function parseMedicineLine(line: string, lineNumber: number): Medicine | { reaso
 
 function refusalReason(line: string): string {
   if (hasAmbiguousNumber(line)) {
-    return "This line writes a dose with a comma that can be read two ways. No dose was chosen.";
+    return "This line has ambiguous digits or punctuation in a number. No dose was chosen.";
   }
   if (hasDoseRange(line)) {
     return "This line gives a dose range or two strengths. No single dose was chosen.";
